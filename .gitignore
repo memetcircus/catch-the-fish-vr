@@ -1,8 +1,29 @@
+
+# Android Profiling
+# Android Studio generated files and folders
+# Google Services (e.g. APIs or Firebase)
+# Gradle files
+# IntelliJ
+# Keystore files
+# Local configuration file (sdk path, etc)
+# Log/OS Files
+*.apk
+*.hprof
+*.iml
+*.jks
+*.keystore
+*.log
 .DS_Store
-build/
+.cxx/
+.env
+.externalNativeBuild/
 .gradle/
 .idea/
+build/
+captures/
+deploymentTargetDropDown.xml
+google-services.json
 local.properties
-*.apk
-*.keystore
-.env
+misc.xml
+output.json
+render.experimental.xml
