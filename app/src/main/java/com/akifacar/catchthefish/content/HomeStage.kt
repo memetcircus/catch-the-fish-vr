@@ -27,7 +27,7 @@ import com.pico.spatial.core.ecs.ModelEntity
 import com.pico.spatial.core.ecs.Entity
 import com.pico.spatial.core.ecs.TransformComponent
 import com.pico.spatial.core.ecs.resource.MeshResource
-import com.pico.spatial.core.ecs.resource.PhysicallyBasedMaterial
+import com.pico.spatial.core.ecs.resource.UnlitMaterial
 import com.pico.spatial.core.math.Color4
 import com.pico.spatial.core.math.Vector3
 import com.pico.spatial.sense.base.AnchorUpdate
@@ -36,6 +36,13 @@ import com.pico.spatial.tracking.hand.HandTrackingData
 import com.pico.spatial.tracking.hand.HandTrackingProvider
 import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
+import com.pico.spatial.ui.foundation.gesture.TargetEntity
+import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
+import com.pico.spatial.core.ecs.CollisionComponent
+import com.pico.spatial.core.ecs.InteractableComponent
+import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
+import com.pico.spatial.core.ecs.resource.ShapeResource
+import androidx.compose.ui.input.pointer.pointerInput
 
 private const val TAG = "CTF_SPIKE"
 private const val HAND_PERM = "com.picovr.permission.HAND_TRACKING"
@@ -99,46 +106,56 @@ fun HomeStage() {
     }
 
     val root = remember { Entity() }
-    val cube = remember {
-        ModelEntity(
-            MeshResource.createBox(Vector3(0.08f, 0.08f, 0.08f)),
-            PhysicallyBasedMaterial.create().apply { setBaseColor(Color4(0.2f, 0.7f, 1f, 1f)) },
-        )
-    }
+    fun unlit(r: Float, g: Float, b: Float) = UnlitMaterial.create().apply { setBaseColor(Color4(r, g, b, 1f)) }
+    // Stage coordinates: origin at the floor under the user, -z is forward, +y is up.
+    val cube = remember { ModelEntity(MeshResource.createBox(Vector3(0.08f, 0.08f, 0.08f)), unlit(0.2f, 0.7f, 1f)) }
+    val marker = remember { ModelEntity(MeshResource.createSphere(0.015f), unlit(1f, 0.2f, 0.2f)) }
+    val landmark = remember { ModelEntity(MeshResource.createSphere(0.15f), unlit(1f, 0.85f, 0.1f)) }
     var grabbed by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("waiting for hand") }
 
-    Column(modifier = Modifier.padding(24.dp)) {
-        Text("Catch the Fish spike")
-        Text(status)
-        Text(planeSummary)
-        Box(modifier = Modifier.size(600.dp)) {
-            SpatialView(
-                modifier = Modifier.size(600.dp),
-                update = { _, _ ->
-                    val pinch = handData.rightPinch
-                    if (pinch != null && pinch.isReady) {
-                        val p = root.convertPositionFrom(pinch.pinchPose.position, null)
-                        val cubeT = cube.components[TransformComponent::class.java]
-                        val cubePos = cubeT?.position ?: Vector3.ZERO
-                        val dist = Vector3.distance(p, cubePos)
-                        if (pinch.pinchValue > 0.9f) {
-                            if (!grabbed && dist < 0.12f) grabbed = true
-                            if (grabbed) cubeT?.setPosition(p)
-                        } else {
-                            grabbed = false
-                        }
-                        status = "pinch=${"%.2f".format(pinch.pinchValue)} dist=${"%.2f".format(dist)} grabbed=$grabbed"
-                    } else {
-                        status = "no right-hand pinch data"
-                    }
-                },
-            ) { content, _ ->
-                cube.components[TransformComponent::class.java]?.setPosition(Vector3(0f, 0f, 0.1f))
-                root.addChild(cube)
-                content.addEntity(root)
+    var taps by remember { mutableStateOf(0) }
+    SpatialView(
+        modifier = Modifier.pointerInput(Unit) {
+            detectSpatialTapGesture(context, TargetEntity.any()) {
+                taps++
+                Log.i(TAG, "TAP on entity, taps=$taps")
             }
-        }
+        },
+        update = { _, _ ->
+            val pinch = handData.rightPinch
+            if (pinch != null && pinch.isReady) {
+                val p = root.convertPositionFrom(pinch.pinchPose.position, null)
+                marker.components[TransformComponent::class.java]?.setPosition(p)
+                val cubeT = cube.components[TransformComponent::class.java]
+                val cubePos = cubeT?.position ?: Vector3.ZERO
+                val dist = Vector3.distance(p, cubePos)
+                if (pinch.pinchValue > 0.9f) {
+                    if (!grabbed && dist < 0.12f) grabbed = true
+                    if (grabbed) cubeT?.setPosition(p)
+                } else {
+                    grabbed = false
+                }
+                status = "pinch=${"%.2f".format(pinch.pinchValue)} dist=${"%.2f".format(dist)} grabbed=$grabbed"
+            } else {
+                status = "no right-hand pinch data"
+            }
+        },
+    ) { content, _ ->
+        landmark.components[TransformComponent::class.java]?.setPosition(Vector3(0f, 1.3f, -1.5f))
+        cube.components.set(InteractableComponent())
+        cube.components.set(
+            CollisionComponent(
+                collisionShape = listOf(ShapeResource.createBox(Vector3(0.08f, 0.08f, 0.08f))),
+                physicsMaterial = PhysicsMaterialResource(),
+            )
+        )
+        cube.components[TransformComponent::class.java]?.setPosition(Vector3(0f, 1.45f, -0.6f))
+        marker.components[TransformComponent::class.java]?.setPosition(Vector3(0f, 1.3f, -0.6f))
+        root.addChild(landmark)
+        root.addChild(cube)
+        root.addChild(marker)
+        content.addEntity(root)
     }
 
     LaunchedEffect(Unit) {
