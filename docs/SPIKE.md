@@ -6,6 +6,7 @@
 | App installs and runs in the emulator | Yes, via adb |
 | 3D entities render in a Stage | Yes. Stage origin is the floor under the user, -z is forward, +y is up. Use UnlitMaterial (Full Space has no default lighting) |
 | Spatial tap on an entity | Yes. InteractableComponent + CollisionComponent + detectSpatialTapGesture. Verified with `pico-cli emulator input tap --source eye_hand` |
+| Spatial drag on an entity | Yes. detectSpatialDragGesture, dragAmount in px converted with LocalPhysicalLengthConverter (dp to meters). Verified with `pico-cli emulator input drag`: the cube followed the path |
 | Raw hand joints (HandTrackingProvider) | No data in eye_hand mode so far. Not needed: gestures cover interaction |
 | Plane detection (TABLE) | No plane events received yet (simulated room) |
 

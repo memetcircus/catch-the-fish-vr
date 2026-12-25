@@ -38,6 +38,9 @@ import com.pico.spatial.ui.design.Text
 import com.pico.spatial.ui.foundation.content.SpatialView
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.detectSpatialTapGesture
+import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
+import com.pico.spatial.ui.platform.LengthUnit
+import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.InteractableComponent
 import com.pico.spatial.core.ecs.resource.PhysicsMaterialResource
@@ -115,13 +118,25 @@ fun HomeStage() {
     var status by remember { mutableStateOf("waiting for hand") }
 
     var taps by remember { mutableStateOf(0) }
+    val converter = LocalPhysicalLengthConverter.current
+    fun pxToM(px: Float): Float = converter.dpToLength((px / converter.density).dp, LengthUnit.Meters)
     SpatialView(
-        modifier = Modifier.pointerInput(Unit) {
-            detectSpatialTapGesture(context, TargetEntity.any()) {
-                taps++
-                Log.i(TAG, "TAP on entity, taps=$taps")
+        modifier = Modifier
+            .pointerInput(Unit) {
+                detectSpatialTapGesture(context, TargetEntity.any()) {
+                    taps++
+                    Log.i(TAG, "TAP on entity, taps=$taps")
+                }
             }
-        },
+            .pointerInput(Unit) {
+                detectSpatialDragGesture(context, TargetEntity.any()) { v ->
+                    val t = cube.components[TransformComponent::class.java]
+                    val pos = t?.position ?: Vector3.ZERO
+                    val d = v.dragAmount
+                    t?.setPosition(Vector3(pos.x + pxToM(d.x), pos.y - pxToM(d.y), pos.z + pxToM(d.z)))
+                    Log.i(TAG, "DRAG px=(${d.x},${d.y},${d.z}) cube=${t?.position}")
+                }
+            },
         update = { _, _ ->
             val pinch = handData.rightPinch
             if (pinch != null && pinch.isReady) {
