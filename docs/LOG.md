@@ -21,3 +21,14 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - `attachmentPanelComponent` set directly on a box renders inside the mesh (hidden). Put it on a child
   `Entity` offset +z just past the box face (box depth 0.02 → child z=0.012). Numbers 1–6 now visible.
 - Tray moved to y=1.00, z=-0.65 so it is in view. Top slot (y=1.70) is near the top edge of the default view.
+
+## 2026-12-25 — ChipsTriangle visual redesign
+- Replaced flat unlit boxes with a lit scene: wooden board (PBR, CC0 texture Wood049 from ambientCG), brass rings
+  around dark felt wells, brass rods for the triangle sides, ivory chips with bold numbers, a wooden shelf, a
+  directional light with shadows, and a status pill above the board. Hover highlight on chips.
+- SDK gotcha: `MeshResource.createCylinder` takes (height, radius) in practice, not (radius, height) as the docs show.
+- `TextureCreateOption.colorSpace` and `Entity.parent` are not accessible from Kotlin in 6.3.4, so normal/roughness maps
+  (need RAW color space) are skipped for now.
+- Layout is at z=-1.3, eye height: board 1.05–1.99 m, shelf 1.15 m, status 2.05 m. Fits the default emulator view.
+- polyhaven.com downloads are blocked from the agent sandbox (connection reset); ambientCG and GitHub work.
+- Screenshot: docs/screens/chips-triangle-v2.png. Drag into slots still to be re-tested with the new chip entities.
