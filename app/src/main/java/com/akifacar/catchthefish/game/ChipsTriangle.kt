@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,6 +21,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.pico.spatial.core.ecs.CollisionComponent
 import com.pico.spatial.core.ecs.DirectionalLightComponent
 import com.pico.spatial.core.ecs.HoverEffectComponent
@@ -96,6 +102,8 @@ private val BRASS get() = pbr(0.83f, 0.66f, 0.32f, 0.28f, 1f)
 private val FELT get() = pbr(0.10f, 0.14f, 0.20f, 0.95f)
 private val FELT_OK get() = pbr(0.12f, 0.45f, 0.25f, 0.9f)
 private val FELT_SOLVED get() = pbr(0.15f, 0.70f, 0.35f, 0.8f)
+private val FELT_OFF get() = pbr(0.45f, 0.24f, 0.12f, 0.9f)
+private val FELT_WRONG get() = pbr(0.75f, 0.18f, 0.15f, 0.8f)
 
 private fun Entity.pos(): Vector3 = components[TransformComponent::class.java]?.position ?: Vector3.ZERO
 private fun Entity.moveTo(p: Vector3) { components[TransformComponent::class.java]?.setPosition(p) }
@@ -125,6 +133,10 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
     var solved by remember { mutableStateOf(false) }
 
     val root = remember { Entity() }
+    val scope = rememberCoroutineScope()
+    val sideSums = remember { mutableStateListOf<Int?>(null, null, null) }
+    var attempts by remember { mutableStateOf(0) }
+    var testJob by remember { mutableStateOf<Job?>(null) }
 
     // Board, shelf and the three brass sides of the triangle.
     val decor = remember {
@@ -180,31 +192,107 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
             }
         }
     }
-    val statusPanel = attachmentPanelComponent(size = panelSize(640.dp, 84.dp)) {
+    val statusPanel = attachmentPanelComponent(size = panelSize(900.dp, 84.dp)) {
         Box(
             modifier = Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(42.dp))
                 .background(Color(if (solved) 0xE02E7D46 else 0xD01B2A44)),
             contentAlignment = Alignment.Center,
-        ) { Text(status, fontSize = 34.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
+        ) { Text(status, fontSize = 30.sp, maxLines = 1, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold) }
     }
     val statusEntity = remember { Entity().apply { moveTo(Vector3(0f, 2.05f, PLANE_Z)) } }
     statusEntity.components.set(statusPanel)
     val chipSlot = remember { IntArray(6) { -1 } }
+    // Unsnapped finger position per chip, so a chip can be pulled out of a slot smoothly.
+    val rawPos = remember { TRAY_POS.toMutableList() }
 
-    fun evaluate() {
+    // One sum badge per side, just outside the triangle.
+    val badgePos = listOf(
+        Vector3(SLOT_POS[3].x - 0.13f, SLOT_POS[3].y + 0.05f, PLANE_Z + 0.002f),
+        Vector3(SLOT_POS[4].x, SLOT_POS[4].y - 0.095f, PLANE_Z + 0.002f),
+        Vector3(SLOT_POS[5].x + 0.13f, SLOT_POS[5].y + 0.05f, PLANE_Z + 0.002f),
+    )
+    val badgeEntities = remember { badgePos.map { Entity().apply { moveTo(it) } } }
+    badgeEntities.forEachIndexed { k, e ->
+        e.components.set(attachmentPanelComponent(size = panelSize(84.dp, 54.dp)) {
+            val v = sideSums[k]
+            val bg = when { v == null -> 0x801B2A44; v == level.target -> 0xF02E7D46; else -> 0xF0A8452A }
+            Box(Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(27.dp)).background(Color(bg)), contentAlignment = Alignment.Center) {
+                Text(v?.toString() ?: "?", fontSize = 32.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+            }
+        })
+    }
+
+    fun celebrate() {
+        Sfx.win()
+        scope.launch { confetti(root, Vector3(0f, 1.85f, PLANE_Z + 0.12f)) }
+        scope.launch { delay(250); confetti(root, Vector3(0f, 1.5f, PLANE_Z + 0.12f), count = 60) }
+        chipEntities.forEachIndexed { i, e -> scope.launch { delay(i * 70L); pop(e) } }
+    }
+
+    /** Full board but wrong: gentle shake, low tone, red on the wrong sides, a hint after a few tries. */
+    fun wrongBoard(values: IntArray) {
+        attempts++
+        Sfx.wrong()
+        scope.launch { shake(root, Vector3.ZERO) }
+        val bad = level.sides.withIndex().filter { (_, side) -> side.sumOf { values[it] } != level.target }
+        bad.forEach { (_, side) -> side.forEach { i -> slotFelts[i].components[ModelComponent::class.java]?.materials?.set(0, FELT_WRONG) } }
+        val first = bad.first()
+        val sideName = listOf("Left", "Bottom", "Right")[first.index]
+        val sum = first.value.sumOf { values[it] }
+        status = when {
+            attempts >= 3 -> "Hint: the three corners must add up to ${3 * level.target - level.chips.sum()}."
+            sum > level.target -> "Close! $sideName side is $sum. Swap in a smaller chip."
+            else -> "Close! $sideName side is $sum. Swap in a bigger chip."
+        }
+        Log.i(TAG, "wrong board attempts=$attempts status=$status")
+    }
+
+    fun evaluate(changed: Int) {
         val values = IntArray(6) { 0 }
         for (c in chipEntities.indices) if (chipSlot[c] >= 0) values[chipSlot[c]] = level.chips[c]
-        val parts = level.sides.map { side ->
-            if (side.all { values[it] > 0 }) "${side.sumOf { values[it] }}" else "?"
-        }
-        solved = chipSlot.all { it >= 0 } && level.sides.all { s -> s.sumOf { values[it] } == level.target }
-        status = if (solved) "Solved! Guess, test, adjust." else "Sides: ${parts.joinToString("  ·  ")}   (goal ${level.target})"
+        val before = sideSums.toList()
+        level.sides.forEachIndexed { k, side -> sideSums[k] = if (side.all { values[it] > 0 }) side.sumOf { values[it] } else null }
+        val full = chipSlot.all { it >= 0 }
+        solved = full && sideSums.all { it == level.target }
         slotFelts.forEachIndexed { i, f ->
-            val sideOk = level.sides.filter { i in it }.any { side -> side.all { values[it] > 0 } && side.sumOf { values[it] } == level.target }
-            val m = if (solved) FELT_SOLVED else if (sideOk) FELT_OK else FELT
+            val mine = level.sides.indices.filter { i in level.sides[it] }.mapNotNull { sideSums[it] }
+            val m = when {
+                solved -> FELT_SOLVED
+                mine.any { it == level.target } -> FELT_OK
+                mine.isNotEmpty() -> FELT_OFF
+                else -> FELT
+            }
             f.components[ModelComponent::class.java]?.materials?.set(0, m)
         }
-        Log.i(TAG, "evaluate slots=${chipSlot.toList()} status=$status solved=$solved")
+        val newlyOk = sideSums.indices.any { sideSums[it] == level.target && before[it] != level.target }
+        if (chipSlot[changed] >= 0) { Sfx.snap(); scope.launch { pop(chipEntities[changed]) } }
+        if (newlyOk && !solved) Sfx.sideOk()
+        status = when {
+            solved -> "Solved in ${attempts + 1} ${if (attempts == 0) "try" else "tries"}! Guess, test, adjust."
+            else -> "Every side must add up to ${level.target}"
+        }
+        // Test a full board only once it has settled, not while a chip is passing over a slot.
+        testJob?.cancel()
+        if (solved) { testJob = null; celebrate() }
+        else if (full) testJob = scope.launch { delay(700); if (chipSlot.all { it >= 0 } && !solved) wrongBoard(values) }
+        Log.i(TAG, "evaluate slots=${chipSlot.toList()} sums=${sideSums.toList()} solved=$solved")
+    }
+
+    /** Debug only: `adb shell setprop debug.ctf.autoplay solve|wrong` places the chips automatically. */
+    LaunchedEffect(Unit) {
+        val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (!debuggable) return@LaunchedEffect
+        val mode = try { Runtime.getRuntime().exec(arrayOf("getprop", "debug.ctf.autoplay")).inputStream.bufferedReader().readText().trim() } catch (_: Throwable) { "" }
+        if (mode.isEmpty()) return@LaunchedEffect
+        // chip values 1..6 -> slot. Solution: corners 1,3,5 ; left-mid 6, bottom-mid 2, right-mid 4.
+        val solve = intArrayOf(0, 4, 1, 5, 2, 3)
+        val wrong = intArrayOf(0, 1, 2, 3, 4, 5)
+        val plan = if (mode == "wrong") wrong else solve
+        delay(3000)
+        for (c in plan.indices) {
+            chipSlot[c] = plan[c]; rawPos[c] = Vector3(SLOT_POS[plan[c]].x, SLOT_POS[plan[c]].y, CHIP_Z)
+            chipEntities[c].moveTo(rawPos[c]); evaluate(c); delay(500)
+        }
     }
 
     SpatialView(
@@ -213,14 +301,15 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
                 val idx = chipEntities.indexOf(v.targetEntity)
                 if (idx >= 0 && !solved) {
                     val d = v.dragAmount
-                    val p = chipEntities[idx].pos()
-                    var np = Vector3(p.x + pxToM(d.x), p.y - pxToM(d.y), CHIP_Z)
+                    val p = rawPos[idx]
+                    rawPos[idx] = Vector3(p.x + pxToM(d.x), p.y - pxToM(d.y), CHIP_Z)
+                    var np = rawPos[idx]
                     val free = SLOT_POS.indices.filter { s -> chipSlot.indices.none { c -> c != idx && chipSlot[c] == s } }
                     val near = free.minByOrNull { Vector3.distance(np, SLOT_POS[it]) }
                     val newSlot = if (near != null && Vector3.distance(np, Vector3(SLOT_POS[near].x, SLOT_POS[near].y, CHIP_Z)) < SNAP) near else -1
                     if (newSlot >= 0) np = Vector3(SLOT_POS[newSlot].x, SLOT_POS[newSlot].y, CHIP_Z)
                     chipEntities[idx].moveTo(np)
-                    if (chipSlot[idx] != newSlot) { chipSlot[idx] = newSlot; evaluate() }
+                    if (chipSlot[idx] != newSlot) { chipSlot[idx] = newSlot; evaluate(idx) }
                 }
             }
         },
@@ -229,6 +318,7 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         slotEntities.forEach { root.addChild(it) }
         chipEntities.forEach { root.addChild(it) }
         root.addChild(statusEntity)
+        badgeEntities.forEach { root.addChild(it) }
         content.addEntity(root)
         chipEntities.forEachIndexed { i, e -> Log.i(TAG, "chip $i pos=${e.pos()}") }
         Log.i(TAG, "scene ready")

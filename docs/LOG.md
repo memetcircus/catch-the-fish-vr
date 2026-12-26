@@ -32,3 +32,18 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Layout is at z=-1.3, eye height: board 1.05–1.99 m, shelf 1.15 m, status 2.05 m. Fits the default emulator view.
 - polyhaven.com downloads are blocked from the agent sandbox (connection reset); ambientCG and GitHub work.
 - Screenshot: docs/screens/chips-triangle-v2.png. Drag into slots still to be re-tested with the new chip entities.
+
+## 2026-12-26 — ChipsTriangle feedback (right / wrong)
+- Per action: snap click + chip "pop" (scale 1.18 -> 1) when a chip lands in a slot.
+- Per side: a sum badge outside each side ("?" until full; green at the target, terracotta otherwise), felt turns
+  green/terracotta, and a two-note chime when a side newly reaches the target.
+- Full board, wrong (tested 700 ms after it settles): gentle decaying board shake, low two-note tone, wrong sides'
+  felts turn red, status names the side and says "smaller/bigger chip". After 3 tries: corner-sum hint
+  (3*target - sum(chips)).
+- Solved: confetti burst (150 procedural flakes with gravity, drag, spin, fade), rising arpeggio, chips pop in
+  sequence, status turns green with the number of tries.
+- Sounds are synthesized with AudioTrack (no assets). Feedback helpers live in game/Feedback.kt.
+- Drag fix: chips track an unsnapped finger position, so a chip no longer sticks in a slot.
+- Debug autoplay: `adb shell setprop debug.ctf.autoplay solve|wrong` places the chips (debuggable builds only).
+- Screens: docs/screens/chips-triangle-wrong.png, docs/screens/chips-triangle-solved.png.
+- Next: "play again" after solving, re-test real drag with pico-cli input, haptics on snap.
