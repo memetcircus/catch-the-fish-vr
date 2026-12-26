@@ -67,3 +67,18 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   - A long upward drag from the leftmost chip sometimes stops all guest input for a minute or more (host reports
     success, app sees nothing). Restarting the app did not help immediately; it recovered on its own.
 - Logs: one line on drag start and one on drop (chip, raw position, slot). The per-frame drag log is removed.
+
+## 2026-12-26 — ChipsTriangle follows the book's Guess and Test (Chapter 2, Section 2)
+- Left card: Problem 2.1 with Data / Unknown / Condition (the book's "understand the problem" step).
+- Right card: the three strategies (1. Random, 2. Systematic, 3. Inferential) and a test log. Every tested full board
+  is logged with its corners and side sums, marked X (like the crossed-out keys in Gallery 2.1).
+- Coaching follows the book order: random guesses first; after 2 failed tests "Systematic: put 1·2·4 on the corners next"
+  (next untested corner set in order); after 4 "Put 1 on top. Both its sides need 9: 3+6 or 4+5" (Image 2.1 / Movie 2.3),
+  and chip 1 pops. The player can also tap a strategy to switch. Retesting the same board says "Already tested".
+  The old corner-sum formula hint (not in the book) is removed.
+- Look back: after solving, "Look back: can the same idea make every side 11?" with a "Sides = 11" button next to
+  "Play again". The inference is computed for any target (11: put 2 on top, sides need 9).
+- Logic in game/GuessAndTest.kt with unit tests (GuessAndTestTest). Autoplay modes: solve, wrong, hint, repeat.
+- Verified on the emulator: hint autoplay walked Random -> Systematic -> Inferential; a real eye_hand tap on
+  "Sides = 11" switched the level. The first tap after a pause went to "Play again" (known emulator input issue).
+- Screens: docs/screens/chips-guess-test-hint.png, -lookback.png, -eleven.png.

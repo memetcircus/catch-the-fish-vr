@@ -4,6 +4,9 @@ import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -128,7 +131,8 @@ private fun rod(a: Vector3, b: Vector3, z: Float): Entity {
 }
 
 @Composable
-fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
+fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
+    var level by remember { mutableStateOf(first) }
     val context = LocalContext.current
     val converter = LocalPhysicalLengthConverter.current
     fun pxToM(px: Float): Float = converter.dpToLength((px / converter.density).dp, LengthUnit.Meters)
@@ -145,6 +149,12 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
     val sideSums = remember { mutableStateListOf<Int?>(null, null, null) }
     var attempts by remember { mutableStateOf(0) }
     var testJob by remember { mutableStateOf<Job?>(null) }
+    // Guess and Test record: every full board that was tested, and the strategy the coach is on.
+    val tested = remember { mutableStateListOf<String>() }
+    val testedCorners = remember { mutableStateListOf<String>() }
+    val log = remember { mutableStateListOf<String>() }
+    var strategy by remember { mutableStateOf(GuessAndTest.Strategy.Random) }
+    var inferenceShown by remember { mutableStateOf(false) }
 
     // Board, shelf and the three brass sides of the triangle.
     val decor = remember {
@@ -209,6 +219,54 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
     }
     val statusEntity = remember { Entity().apply { moveTo(Vector3(0f, 2.05f, PLANE_Z)) } }
     statusEntity.components.set(statusPanel)
+    val textDark = Color(0xFF1B2A44)
+    val bold = androidx.compose.ui.text.font.FontWeight.Bold
+    val problemEntity = remember { Entity().apply { moveTo(Vector3(-0.80f, 1.55f, PLANE_Z + 0.05f)) } }
+    problemEntity.components.set(attachmentPanelComponent(size = panelSize(380.dp, 440.dp)) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                .background(Color(0xF0F6F1E6)).padding(26.dp),
+        ) {
+            Text(if (level.target == 10) "Problem 2.1" else "Look back", fontSize = 30.sp, color = textDark, fontWeight = bold)
+            Text("Chips", fontSize = 22.sp, color = Color(0xFF7A5A2E))
+            androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
+            Text("Data", fontSize = 22.sp, color = textDark, fontWeight = bold)
+            Text("Six chips, six circles.", fontSize = 22.sp, color = textDark)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            Text("Unknown", fontSize = 22.sp, color = textDark, fontWeight = bold)
+            Text("Where each chip goes.", fontSize = 22.sp, color = textDark)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            Text("Condition", fontSize = 22.sp, color = textDark, fontWeight = bold)
+            Text("Use each chip once. Every side adds up to ${level.target}.", fontSize = 22.sp, color = textDark)
+        }
+    })
+    val notebookEntity = remember { Entity().apply { moveTo(Vector3(0.80f, 1.55f, PLANE_Z + 0.05f)) } }
+    notebookEntity.components.set(attachmentPanelComponent(size = panelSize(380.dp, 440.dp)) {
+        androidx.compose.foundation.layout.Column(
+            Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+                .background(Color(0xF0F6F1E6)).padding(22.dp),
+        ) {
+            Text("Guess and Test", fontSize = 28.sp, color = textDark, fontWeight = bold)
+            androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
+            GuessAndTest.Strategy.entries.forEach { st ->
+                val on = st == strategy
+                Box(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                        .background(Color(if (on) 0xFF2E8BF0 else 0x00000000))
+                        .clickable { if (!solved) { strategy = st; Log.i(TAG, "strategy picked $st") } }
+                        .padding(8.dp),
+                ) {
+                    androidx.compose.foundation.layout.Column {
+                        Text("${st.ordinal + 1}. ${st.title}", fontSize = 22.sp, color = if (on) Color.White else textDark, fontWeight = bold)
+                        if (on) Text(st.line, fontSize = 18.sp, color = Color.White)
+                    }
+                }
+            }
+            androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
+            Text(if (log.isEmpty()) "Tests: none yet" else "Tests", fontSize = 20.sp, color = Color(0xFF7A5A2E), fontWeight = bold)
+            log.takeLast(5).forEach { Text(it, fontSize = 19.sp, color = textDark) }
+        }
+    })
     val chipSlot = remember { IntArray(6) { -1 } }
     // Unsnapped finger position per chip, so a chip can be pulled out of a slot smoothly.
     val rawPos = remember { TRAY_POS.toMutableList() }
@@ -231,12 +289,18 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
     }
 
     // "Play again" pill on the empty shelf; parked out of sight until the puzzle is solved.
-    val replayHome = Vector3(0f, TRAY_Y, CHIP_Z + 0.02f)
+    val replayHome = Vector3(-0.17f, TRAY_Y, CHIP_Z + 0.02f)
+    val nextHome = Vector3(0.17f, TRAY_Y, CHIP_Z + 0.02f)
     val replayEntity = remember { Entity().apply { moveTo(Vector3(0f, -10f, 0f)) } }
+    val nextEntity = remember { Entity().apply { moveTo(Vector3(0f, -10f, 0f)) } }
     fun resetBoard() {
         showReplay = false
         replayEntity.moveTo(Vector3(0f, -10f, 0f))
+        nextEntity.moveTo(Vector3(0f, -10f, 0f))
         attempts = 0
+        tested.clear(); testedCorners.clear(); log.clear()
+        strategy = GuessAndTest.Strategy.Random
+        inferenceShown = false
         solved = false
         testJob?.cancel()
         for (c in chipSlot.indices) { chipSlot[c] = -1; rawPos[c] = TRAY_POS[c] }
@@ -245,7 +309,7 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         status = "Every side must add up to ${level.target}"
         chipEntities.forEachIndexed { i, e -> scope.launch { delay(i * 60L); tweenTo(e, TRAY_POS[i], 380) } }
         Sfx.snap()
-        Log.i(TAG, "board reset")
+        Log.i(TAG, "board reset target=${level.target}")
     }
     replayEntity.components.set(attachmentPanelComponent(size = panelSize(300.dp, 76.dp)) {
         Box(
@@ -254,18 +318,56 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
             contentAlignment = Alignment.Center,
         ) { Text("Play again", fontSize = 32.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
     })
-    LaunchedEffect(showReplay) { if (showReplay) replayEntity.moveTo(replayHome) }
+    // Look back (book, end of Section 2): can the same idea solve it when every side must be 11?
+    nextEntity.components.set(attachmentPanelComponent(size = panelSize(300.dp, 76.dp)) {
+        val nextTarget = if (level.target == 10) 11 else 10
+        Box(
+            Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(38.dp))
+                .background(Color(0xF07A5A2E)).clickable {
+                    level = level.copy(target = nextTarget); resetBoard()
+                    Log.i(TAG, "look back: target=$nextTarget")
+                },
+            contentAlignment = Alignment.Center,
+        ) { Text("Sides = $nextTarget", fontSize = 32.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+    })
+    LaunchedEffect(showReplay) { if (showReplay) { replayEntity.moveTo(replayHome); nextEntity.moveTo(nextHome) } }
+
+    LaunchedEffect(strategy, level.target) {
+        if (solved) return@LaunchedEffect
+        when (strategy) {
+            GuessAndTest.Strategy.Systematic -> GuessAndTest.nextCorners(level, testedCorners)?.let { status = "Systematic: put $it on the corners next." }
+            GuessAndTest.Strategy.Inferential -> GuessAndTest.inference(level)?.let { inf ->
+                if (!inferenceShown) { inferenceShown = true; scope.launch { pop(chipEntities[level.chips.indexOf(inf.top)]) } }
+                status = "Put ${inf.top} on top. Both its sides need ${inf.need}: " + inf.pairs.joinToString(" or ") { "${it.first}+${it.second}" } + "."
+            }
+            GuessAndTest.Strategy.Random -> if (log.isEmpty()) status = "Every side must add up to ${level.target}. Just guess!"
+        }
+    }
 
     fun celebrate() {
         Sfx.win()
         scope.launch { confetti(root, Vector3(0f, 1.85f, PLANE_Z + 0.12f)) }
         scope.launch { delay(250); confetti(root, Vector3(0f, 1.5f, PLANE_Z + 0.12f), count = 60) }
         chipEntities.forEachIndexed { i, e -> scope.launch { delay(i * 70L); pop(e) } }
-        scope.launch { delay(1800); showReplay = true }
+        scope.launch {
+            delay(1800); showReplay = true
+            status = if (level.target == 10) "Look back: can the same idea make every side 11?" else "Same idea, new target. Never give up trying!"
+        }
     }
 
     /** Full board but wrong: gentle shake, low tone, red on the wrong sides, a hint after a few tries. */
     fun wrongBoard(values: IntArray) {
+        val key = values.joinToString(",")
+        if (key in tested) {
+            Sfx.wrong()
+            scope.launch { shake(root, Vector3.ZERO, amp = 0.006f) }
+            status = "Already tested this board. Try a new guess."
+            Log.i(TAG, "repeat board $key")
+            return
+        }
+        tested.add(key)
+        val corners = GuessAndTest.cornerKey(values)
+        if (corners !in testedCorners) testedCorners.add(corners)
         attempts++
         Sfx.wrong()
         buzz(HandControllerHapticType.custom(80, 60, 220))
@@ -275,12 +377,23 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         val first = bad.first()
         val sideName = listOf("Left", "Bottom", "Right")[first.index]
         val sum = first.value.sumOf { values[it] }
-        status = when {
-            attempts >= 3 -> "Hint: the three corners must add up to ${3 * level.target - level.chips.sum()}."
-            sum > level.target -> "Close! $sideName side is $sum. Swap in a smaller chip."
-            else -> "Close! $sideName side is $sum. Swap in a bigger chip."
+        val sums = GuessAndTest.sideSums(level, values)
+        log.add("#$attempts  corners $corners  ->  ${sums.joinToString(" / ")}  X")
+        // Book order: random guesses first, then corners in order, then the inferential shortcut.
+        if (attempts >= 4 && strategy != GuessAndTest.Strategy.Inferential) strategy = GuessAndTest.Strategy.Inferential
+        else if (attempts >= 2 && strategy == GuessAndTest.Strategy.Random) strategy = GuessAndTest.Strategy.Systematic
+        status = when (strategy) {
+            GuessAndTest.Strategy.Random ->
+                if (sum > level.target) "$sideName side is $sum. Guess again: a smaller chip there?"
+                else "$sideName side is $sum. Guess again: a bigger chip there?"
+            GuessAndTest.Strategy.Systematic -> GuessAndTest.nextCorners(level, testedCorners)
+                ?.let { "Systematic: put $it on the corners next." } ?: "Every corner set tested. Try the inferential idea."
+            GuessAndTest.Strategy.Inferential -> GuessAndTest.inference(level)?.let { inf ->
+                val pairs = inf.pairs.joinToString(" or ") { "${it.first}+${it.second}" }
+                "Put ${inf.top} on top. Both its sides need ${inf.need}: $pairs."
+            } ?: "Fix one corner and work out what its sides need."
         }
-        Log.i(TAG, "wrong board attempts=$attempts status=$status")
+        Log.i(TAG, "wrong board attempts=$attempts strategy=$strategy status=$status")
     }
 
     fun evaluate(changed: Int) {
@@ -304,7 +417,7 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         if (chipSlot[changed] >= 0) { Sfx.snap(); buzz(HandControllerHapticType.Press); scope.launch { pop(chipEntities[changed]) } }
         if (newlyOk && !solved) Sfx.sideOk()
         status = when {
-            solved -> "Solved in ${attempts + 1} ${if (attempts == 0) "try" else "tries"}! Guess, test, adjust."
+            solved -> "Solved in ${attempts + 1} ${if (attempts == 0) "test" else "tests"}! Never give up trying."
             else -> "Every side must add up to ${level.target}"
         }
         // Test a full board only once it has settled, not while a chip is passing over a slot.
@@ -320,14 +433,24 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         if (!debuggable) return@LaunchedEffect
         val mode = try { Runtime.getRuntime().exec(arrayOf("getprop", "debug.ctf.autoplay")).inputStream.bufferedReader().readText().trim() } catch (_: Throwable) { "" }
         if (mode.isEmpty()) return@LaunchedEffect
-        // chip values 1..6 -> slot. Solution: corners 1,3,5 ; left-mid 6, bottom-mid 2, right-mid 4.
-        val solve = intArrayOf(0, 4, 1, 5, 2, 3)
-        val wrong = intArrayOf(0, 1, 2, 3, 4, 5)
-        val plan = if (mode == "wrong") wrong else solve
+        // A plan maps chip index -> slot. Boards are slot -> value, so invert a board into a plan.
+        fun planOf(board: IntArray) = IntArray(6) { c -> board.indexOf(level.chips[c]) }
+        val solve = planOf(GuessAndTest.solutions(level).first())
+        val wrongBoards = listOf(intArrayOf(1, 2, 3, 4, 5, 6), intArrayOf(1, 2, 4, 3, 5, 6), intArrayOf(1, 2, 5, 3, 4, 6), intArrayOf(1, 2, 6, 3, 4, 5))
+        val plans = when (mode) {
+            "wrong" -> listOf(planOf(wrongBoards[0]))
+            "hint" -> wrongBoards.map { planOf(it) }
+            "repeat" -> listOf(planOf(wrongBoards[0]), planOf(wrongBoards[0]))
+            else -> listOf(solve)
+        }
         delay(3000)
-        for (c in plan.indices) {
-            chipSlot[c] = plan[c]; rawPos[c] = Vector3(SLOT_POS[plan[c]].x, SLOT_POS[plan[c]].y, CHIP_Z)
-            chipEntities[c].moveTo(rawPos[c]); evaluate(c); delay(500)
+        for (plan in plans) {
+            for (c in plan.indices) chipSlot[c] = -1
+            for (c in plan.indices) {
+                chipSlot[c] = plan[c]; rawPos[c] = Vector3(SLOT_POS[plan[c]].x, SLOT_POS[plan[c]].y, CHIP_Z)
+                chipEntities[c].moveTo(rawPos[c]); evaluate(c); delay(250)
+            }
+            delay(1500)
         }
     }
 
@@ -384,6 +507,9 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         root.addChild(statusEntity)
         badgeEntities.forEach { root.addChild(it) }
         root.addChild(replayEntity)
+        root.addChild(nextEntity)
+        root.addChild(problemEntity)
+        root.addChild(notebookEntity)
         content.addEntity(root)
         chipEntities.forEachIndexed { i, e -> Log.i(TAG, "chip $i pos=${e.pos()}") }
         Log.i(TAG, "scene ready")
