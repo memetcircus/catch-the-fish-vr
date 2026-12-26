@@ -221,32 +221,32 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
     statusEntity.components.set(statusPanel)
     val textDark = Color(0xFF1B2A44)
     val bold = androidx.compose.ui.text.font.FontWeight.Bold
-    val problemEntity = remember { Entity().apply { moveTo(Vector3(-0.80f, 1.55f, PLANE_Z + 0.05f)) } }
-    problemEntity.components.set(attachmentPanelComponent(size = panelSize(380.dp, 440.dp)) {
+    val problemEntity = remember { Entity().apply { moveTo(Vector3(-0.82f, 1.55f, PLANE_Z + 0.05f)) } }
+    problemEntity.components.set(attachmentPanelComponent(size = panelSize(500.dp, 600.dp)) {
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                 .background(Color(0xF0F6F1E6)).padding(26.dp),
         ) {
-            Text(if (level.target == 10) "Problem 2.1" else "Look back", fontSize = 30.sp, color = textDark, fontWeight = bold)
-            Text("Chips", fontSize = 22.sp, color = Color(0xFF7A5A2E))
+            Text(if (level.target == 10) "Problem 2.1" else "Look back", fontSize = 42.sp, color = textDark, fontWeight = bold)
+            Text("Chips", fontSize = 30.sp, color = Color(0xFF7A5A2E))
             androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
-            Text("Data", fontSize = 22.sp, color = textDark, fontWeight = bold)
-            Text("Six chips, six circles.", fontSize = 22.sp, color = textDark)
+            Text("Data", fontSize = 30.sp, color = textDark, fontWeight = bold)
+            Text("Six chips, six circles.", fontSize = 30.sp, color = textDark)
             androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-            Text("Unknown", fontSize = 22.sp, color = textDark, fontWeight = bold)
-            Text("Where each chip goes.", fontSize = 22.sp, color = textDark)
+            Text("Unknown", fontSize = 30.sp, color = textDark, fontWeight = bold)
+            Text("Where each chip goes.", fontSize = 30.sp, color = textDark)
             androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-            Text("Condition", fontSize = 22.sp, color = textDark, fontWeight = bold)
-            Text("Use each chip once. Every side adds up to ${level.target}.", fontSize = 22.sp, color = textDark)
+            Text("Condition", fontSize = 30.sp, color = textDark, fontWeight = bold)
+            Text("Use each chip once. Every side adds up to ${level.target}.", fontSize = 30.sp, color = textDark)
         }
     })
-    val notebookEntity = remember { Entity().apply { moveTo(Vector3(0.80f, 1.55f, PLANE_Z + 0.05f)) } }
-    notebookEntity.components.set(attachmentPanelComponent(size = panelSize(380.dp, 440.dp)) {
+    val notebookEntity = remember { Entity().apply { moveTo(Vector3(0.82f, 1.55f, PLANE_Z + 0.05f)) } }
+    notebookEntity.components.set(attachmentPanelComponent(size = panelSize(500.dp, 600.dp)) {
         androidx.compose.foundation.layout.Column(
             Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
                 .background(Color(0xF0F6F1E6)).padding(22.dp),
         ) {
-            Text("Guess and Test", fontSize = 28.sp, color = textDark, fontWeight = bold)
+            Text("Guess and Test", fontSize = 40.sp, color = textDark, fontWeight = bold)
             androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
             GuessAndTest.Strategy.entries.forEach { st ->
                 val on = st == strategy
@@ -257,14 +257,14 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
                         .padding(8.dp),
                 ) {
                     androidx.compose.foundation.layout.Column {
-                        Text("${st.ordinal + 1}. ${st.title}", fontSize = 22.sp, color = if (on) Color.White else textDark, fontWeight = bold)
-                        if (on) Text(st.line, fontSize = 18.sp, color = Color.White)
+                        Text("${st.ordinal + 1}. ${st.title}", fontSize = 30.sp, color = if (on) Color.White else textDark, fontWeight = bold)
+                        if (on) Text(st.line, fontSize = 24.sp, color = Color.White)
                     }
                 }
             }
             androidx.compose.foundation.layout.Spacer(Modifier.height(10.dp))
-            Text(if (log.isEmpty()) "Tests: none yet" else "Tests", fontSize = 20.sp, color = Color(0xFF7A5A2E), fontWeight = bold)
-            log.takeLast(5).forEach { Text(it, fontSize = 19.sp, color = textDark) }
+            Text(if (log.isEmpty()) "Tests: none yet" else "Tests", fontSize = 27.sp, color = Color(0xFF7A5A2E), fontWeight = bold)
+            log.takeLast(5).forEach { Text(it, fontSize = 27.sp, color = textDark) }
         }
     })
     val chipSlot = remember { IntArray(6) { -1 } }
@@ -378,7 +378,7 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
         val sideName = listOf("Left", "Bottom", "Right")[first.index]
         val sum = first.value.sumOf { values[it] }
         val sums = GuessAndTest.sideSums(level, values)
-        log.add("#$attempts  corners $corners  ->  ${sums.joinToString(" / ")}  X")
+        log.add("#$attempts   $corners  ->  ${sums.joinToString("/")}  X")
         // Book order: random guesses first, then corners in order, then the inferential shortcut.
         if (attempts >= 4 && strategy != GuessAndTest.Strategy.Inferential) strategy = GuessAndTest.Strategy.Inferential
         else if (attempts >= 2 && strategy == GuessAndTest.Strategy.Random) strategy = GuessAndTest.Strategy.Systematic

@@ -82,3 +82,5 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Verified on the emulator: hint autoplay walked Random -> Systematic -> Inferential; a real eye_hand tap on
   "Sides = 11" switched the level. The first tap after a pause went to "Play again" (known emulator input issue).
 - Screens: docs/screens/chips-guess-test-hint.png, -lookback.png, -eleven.png.
+
+- 2026-12-26: Chips Triangle cards enlarged (panels 500x600, larger fonts, shorter test-log lines). Emulator screenshot checked, no clipping.
