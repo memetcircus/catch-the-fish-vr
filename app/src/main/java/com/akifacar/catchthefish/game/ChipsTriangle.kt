@@ -50,7 +50,11 @@ import com.pico.spatial.ui.foundation.content.attachmentPanelComponent
 import com.pico.spatial.ui.foundation.content.panelSize
 import com.pico.spatial.ui.foundation.gesture.TargetEntity
 import com.pico.spatial.ui.foundation.gesture.detectSpatialDragGesture
+import com.pico.spatial.ui.platform.HandController
+import com.pico.spatial.ui.platform.HandControllerHapticType
 import com.pico.spatial.ui.platform.LengthUnit
+import com.pico.spatial.ui.platform.LocalHandControllerHaptic
+import androidx.compose.foundation.clickable
 import com.pico.spatial.ui.platform.LocalPhysicalLengthConverter
 
 private const val TAG = "CTF_GAME"
@@ -134,6 +138,10 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
 
     val root = remember { Entity() }
     val scope = rememberCoroutineScope()
+    val haptic = LocalHandControllerHaptic.current
+    var lastHand by remember { mutableStateOf(HandController.Right) }
+    fun buzz(t: HandControllerHapticType) { try { haptic.feedback(t, lastHand) } catch (_: Throwable) { } }
+    var showReplay by remember { mutableStateOf(false) }
     val sideSums = remember { mutableStateListOf<Int?>(null, null, null) }
     var attempts by remember { mutableStateOf(0) }
     var testJob by remember { mutableStateOf<Job?>(null) }
@@ -222,17 +230,45 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         })
     }
 
+    // "Play again" pill on the empty shelf; parked out of sight until the puzzle is solved.
+    val replayHome = Vector3(0f, TRAY_Y, CHIP_Z + 0.02f)
+    val replayEntity = remember { Entity().apply { moveTo(Vector3(0f, -10f, 0f)) } }
+    fun resetBoard() {
+        showReplay = false
+        replayEntity.moveTo(Vector3(0f, -10f, 0f))
+        attempts = 0
+        solved = false
+        testJob?.cancel()
+        for (c in chipSlot.indices) { chipSlot[c] = -1; rawPos[c] = TRAY_POS[c] }
+        for (k in sideSums.indices) sideSums[k] = null
+        slotFelts.forEach { it.components[ModelComponent::class.java]?.materials?.set(0, FELT) }
+        status = "Every side must add up to ${level.target}"
+        chipEntities.forEachIndexed { i, e -> scope.launch { delay(i * 60L); tweenTo(e, TRAY_POS[i], 380) } }
+        Sfx.snap()
+        Log.i(TAG, "board reset")
+    }
+    replayEntity.components.set(attachmentPanelComponent(size = panelSize(300.dp, 76.dp)) {
+        Box(
+            Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(38.dp))
+                .background(Color(0xF02E8BF0)).clickable { resetBoard() },
+            contentAlignment = Alignment.Center,
+        ) { Text("Play again", fontSize = 32.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+    })
+    LaunchedEffect(showReplay) { if (showReplay) replayEntity.moveTo(replayHome) }
+
     fun celebrate() {
         Sfx.win()
         scope.launch { confetti(root, Vector3(0f, 1.85f, PLANE_Z + 0.12f)) }
         scope.launch { delay(250); confetti(root, Vector3(0f, 1.5f, PLANE_Z + 0.12f), count = 60) }
         chipEntities.forEachIndexed { i, e -> scope.launch { delay(i * 70L); pop(e) } }
+        scope.launch { delay(1800); showReplay = true }
     }
 
     /** Full board but wrong: gentle shake, low tone, red on the wrong sides, a hint after a few tries. */
     fun wrongBoard(values: IntArray) {
         attempts++
         Sfx.wrong()
+        buzz(HandControllerHapticType.custom(80, 60, 220))
         scope.launch { shake(root, Vector3.ZERO) }
         val bad = level.sides.withIndex().filter { (_, side) -> side.sumOf { values[it] } != level.target }
         bad.forEach { (_, side) -> side.forEach { i -> slotFelts[i].components[ModelComponent::class.java]?.materials?.set(0, FELT_WRONG) } }
@@ -265,7 +301,7 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
             f.components[ModelComponent::class.java]?.materials?.set(0, m)
         }
         val newlyOk = sideSums.indices.any { sideSums[it] == level.target && before[it] != level.target }
-        if (chipSlot[changed] >= 0) { Sfx.snap(); scope.launch { pop(chipEntities[changed]) } }
+        if (chipSlot[changed] >= 0) { Sfx.snap(); buzz(HandControllerHapticType.Press); scope.launch { pop(chipEntities[changed]) } }
         if (newlyOk && !solved) Sfx.sideOk()
         status = when {
             solved -> "Solved in ${attempts + 1} ${if (attempts == 0) "try" else "tries"}! Guess, test, adjust."
@@ -295,18 +331,46 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         }
     }
 
+    /** Let go of a chip: it stays in its slot, or glides back to its shelf spot. Nothing gets lost. */
+    fun dropChip(idx: Int) {
+        if (idx < 0) return
+        val e = chipEntities[idx]
+        e.setScale(1f)
+        val slot = chipSlot[idx]
+        Log.i(TAG, "drop chip=${idx + 1} raw=${rawPos[idx]} slot=$slot")
+        if (slot >= 0) {
+            rawPos[idx] = Vector3(SLOT_POS[slot].x, SLOT_POS[slot].y, CHIP_Z)
+        } else {
+            rawPos[idx] = TRAY_POS[idx]
+            scope.launch { tweenTo(e, TRAY_POS[idx]) }
+        }
+    }
+
     SpatialView(
         modifier = Modifier.pointerInput(Unit) {
-            detectSpatialDragGesture(context, TargetEntity.any()) { v ->
+            detectSpatialDragGesture(
+                context, TargetEntity.any(),
+                onDragStart = { _, v ->
+                    val idx = chipEntities.indexOf(v.targetEntity)
+                    if (idx >= 0 && !solved) {
+                        lastHand = if (v.inputDevicePose.rawPosition.x < 0f) HandController.Left else HandController.Right
+                        Log.i(TAG, "drag start chip=${idx + 1}")
+                        chipEntities[idx].setScale(1.08f)
+                        buzz(HandControllerHapticType.Hover)
+                    }
+                },
+                onDragEnd = { v -> dropChip(chipEntities.indexOf(v.targetEntity)) },
+                onDragCancel = { v -> dropChip(chipEntities.indexOf(v.targetEntity)) },
+            ) { v ->
                 val idx = chipEntities.indexOf(v.targetEntity)
                 if (idx >= 0 && !solved) {
                     val d = v.dragAmount
                     val p = rawPos[idx]
                     rawPos[idx] = Vector3(p.x + pxToM(d.x), p.y - pxToM(d.y), CHIP_Z)
-                    var np = rawPos[idx]
+                    var np = Vector3(rawPos[idx].x, rawPos[idx].y, CHIP_Z + 0.02f)
                     val free = SLOT_POS.indices.filter { s -> chipSlot.indices.none { c -> c != idx && chipSlot[c] == s } }
-                    val near = free.minByOrNull { Vector3.distance(np, SLOT_POS[it]) }
-                    val newSlot = if (near != null && Vector3.distance(np, Vector3(SLOT_POS[near].x, SLOT_POS[near].y, CHIP_Z)) < SNAP) near else -1
+                    val near = free.minByOrNull { Vector3.distance(rawPos[idx], Vector3(SLOT_POS[it].x, SLOT_POS[it].y, CHIP_Z)) }
+                    val newSlot = if (near != null && Vector3.distance(rawPos[idx], Vector3(SLOT_POS[near].x, SLOT_POS[near].y, CHIP_Z)) < SNAP) near else -1
                     if (newSlot >= 0) np = Vector3(SLOT_POS[newSlot].x, SLOT_POS[newSlot].y, CHIP_Z)
                     chipEntities[idx].moveTo(np)
                     if (chipSlot[idx] != newSlot) { chipSlot[idx] = newSlot; evaluate(idx) }
@@ -319,6 +383,7 @@ fun ChipsTriangleStage(level: ChipsTriangleLevel = ChipsTriangleLevel()) {
         chipEntities.forEach { root.addChild(it) }
         root.addChild(statusEntity)
         badgeEntities.forEach { root.addChild(it) }
+        root.addChild(replayEntity)
         content.addEntity(root)
         chipEntities.forEachIndexed { i, e -> Log.i(TAG, "chip $i pos=${e.pos()}") }
         Log.i(TAG, "scene ready")

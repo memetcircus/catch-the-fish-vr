@@ -47,3 +47,22 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Debug autoplay: `adb shell setprop debug.ctf.autoplay solve|wrong` places the chips (debuggable builds only).
 - Screens: docs/screens/chips-triangle-wrong.png, docs/screens/chips-triangle-solved.png.
 - Next: "play again" after solving, re-test real drag with pico-cli input, haptics on snap.
+
+## 2026-12-26 — ChipsTriangle drag feel, haptics, play again
+- Drag: a picked chip grows to 1.08x and lifts 2 cm off the board. On drop outside a slot it glides back to its
+  shelf spot (`tweenTo` in Feedback.kt).
+- Haptics via `LocalHandControllerHaptic`: hover on pick-up, press on snap, a longer pulse on solve. Not verifiable
+  on the emulator; test on a headset.
+- "Play again" button appears under the board when solved and resets the board (`resetBoard`).
+- Tested with real injected input (`pico-cli emulator input drag/tap --source eye_hand`): chips 2–6 dragged into
+  the right slots with real drags; tapping "Play again" logged "board reset". The full solve screen
+  (docs/screens/chips-triangle-replay.png) came from debug autoplay.
+- Emulator input notes:
+  - Coordinates are normalized to the 1080x1079 eye view (`pico-cli capture screenshot` without --spatial), not the
+    1920x1080 spatial capture. Hit-testing needs about +0.05 on x relative to that eye view.
+  - In this layout, 1 normalized unit of drag moves a chip about 2.25 m (so the chip moves faster than the pointer
+    on the emulator). Real-headset scale still to be checked.
+  - The first drag after a pause can go to the previously gazed chip.
+  - A long upward drag from the leftmost chip sometimes stops all guest input for a minute or more (host reports
+    success, app sees nothing). Restarting the app did not help immediately; it recovered on its own.
+- Logs: one line on drag start and one on drop (chip, raw position, slot). The per-frame drag log is removed.

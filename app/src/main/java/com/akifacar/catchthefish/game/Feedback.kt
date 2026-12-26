@@ -126,3 +126,17 @@ suspend fun confetti(parent: Entity, origin: Vector3, count: Int = 90, seconds: 
     }
     ps.forEach { it.e.removeFromParent() }
 }
+
+/** Ease-out move from the entity's current position to [to]. */
+suspend fun tweenTo(e: Entity, to: Vector3, ms: Int = 260) {
+    val from = e.tf()?.position ?: return
+    val frames = maxOf(1, ms / 16)
+    for (i in 1..frames) {
+        val t = i / frames.toFloat()
+        val k = 1f - (1f - t) * (1f - t) * (1f - t)
+        e.tf()?.setPosition(Vector3(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, from.z + (to.z - from.z) * k))
+        delay(16)
+    }
+}
+
+fun Entity.setScale(s: Float) { tf()?.setScaleVector(Vector3(s, s, s)) }
