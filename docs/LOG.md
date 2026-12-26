@@ -61,7 +61,8 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   - Coordinates are normalized to the 1080x1079 eye view (`pico-cli capture screenshot` without --spatial), not the
     1920x1080 spatial capture. Hit-testing needs about +0.05 on x relative to that eye view.
   - In this layout, 1 normalized unit of drag moves a chip about 2.25 m (so the chip moves faster than the pointer
-    on the emulator). Real-headset scale still to be checked.
+    on the emulator). No headset is available, so the scale stays on the SDK's own px->m converter: SpatialDragValue
+    only exposes dragAmount, the hand pose and the target (no pointer hit point), so a ray-plane mapping is not possible.
   - The first drag after a pause can go to the previously gazed chip.
   - A long upward drag from the leftmost chip sometimes stops all guest input for a minute or more (host reports
     success, app sees nothing). Restarting the app did not help immediately; it recovered on its own.
