@@ -256,7 +256,7 @@ fun GardenRowsStage(onMenu: (() -> Unit)? = null) {
         val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (!debuggable) return@LaunchedEffect
         val mode = try { Runtime.getRuntime().exec(arrayOf("getprop", "debug.ctf.autoplay")).inputStream.bufferedReader().readText().trim() } catch (_: Throwable) { "" }
-        if (mode.isEmpty() || mode == "menu") return@LaunchedEffect
+        if (mode !in setOf("solve", "wrong")) return@LaunchedEffect
         val plan = if (mode == "solve") listOf(0 to 0, 1 to 1, 2 to 2, 0 to 2, 2 to 0) else listOf(0 to 0, 1 to 0, 2 to 0, 3 to 0, 4 to 0)
         delay(3000)
         plan.forEachIndexed { c, (col, row) ->
