@@ -90,7 +90,7 @@ private const val CHIP_H = 0.018f
 private fun unlit(r: Float, g: Float, b: Float) =
     UnlitMaterial.create().apply { setBaseColor(Color4(r, g, b, 1f)) }
 
-private fun pbr(r: Float, g: Float, b: Float, rough: Float, metal: Float = 0f) =
+internal fun pbr(r: Float, g: Float, b: Float, rough: Float, metal: Float = 0f) =
     PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
         setBaseColor(Color4(r, g, b, 1f)); setRoughness(rough); setMetallic(metal)
     }
@@ -99,7 +99,7 @@ private fun tex(path: String, raw: Boolean): TextureResource? = try {
     TextureResource.load(path, LoadType.FROM_ASSETS)
 } catch (t: Throwable) { Log.w(TAG, "texture $path failed: $t"); null }
 
-private fun woodMaterial(tint: Float = 1f): Material = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
+internal fun woodMaterial(tint: Float = 1f): Material = PhysicallyBasedMaterial.create(BlendingMode.OPAQUE).apply {
     setBaseColor(Color4(tint, tint, tint, 1f))
     tex("textures/wood_color.jpg", false)?.let { setBaseColorTexture(it) } ?: setBaseColor(Color4(0.55f, 0.36f, 0.2f, 1f))
     setRoughness(0.7f); setMetallic(0f)
@@ -131,7 +131,7 @@ private fun rod(a: Vector3, b: Vector3, z: Float): Entity {
 }
 
 @Composable
-fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
+fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel(), onMenu: (() -> Unit)? = null) {
     var level by remember { mutableStateOf(first) }
     val context = LocalContext.current
     val converter = LocalPhysicalLengthConverter.current
@@ -266,6 +266,14 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
             Text(if (log.isEmpty()) "Tests: none yet" else "Tests", fontSize = 27.sp, color = Color(0xFF7A5A2E), fontWeight = bold)
             log.takeLast(5).forEach { Text(it, fontSize = 27.sp, color = textDark) }
         }
+    })
+    val menuEntity = remember { Entity().apply { moveTo(Vector3(-0.82f, 2.05f, PLANE_Z + 0.05f)) } }
+    if (onMenu != null) menuEntity.components.set(attachmentPanelComponent(size = panelSize(260.dp, 84.dp)) {
+        Box(
+            Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(42.dp))
+                .background(Color(0xF07A5A2E)).clickable { Log.i(TAG, "menu pressed"); onMenu() },
+            contentAlignment = Alignment.Center,
+        ) { Text("Menu", fontSize = 34.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
     })
     val chipSlot = remember { IntArray(6) { -1 } }
     // Unsnapped finger position per chip, so a chip can be pulled out of a slot smoothly.
@@ -510,6 +518,7 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel()) {
         root.addChild(nextEntity)
         root.addChild(problemEntity)
         root.addChild(notebookEntity)
+        if (onMenu != null) root.addChild(menuEntity)
         content.addEntity(root)
         chipEntities.forEachIndexed { i, e -> Log.i(TAG, "chip $i pos=${e.pos()}") }
         Log.i(TAG, "scene ready")

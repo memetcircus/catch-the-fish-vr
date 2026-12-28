@@ -84,3 +84,5 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Screens: docs/screens/chips-guess-test-hint.png, -lookback.png, -eleven.png.
 
 - 2026-12-26: Chips Triangle cards enlarged (panels 500x600, larger fonts, shorter test-log lines). Emulator screenshot checked, no clipping.
+
+- 2026-12-28: Tool Wall main menu (MenuStage, Techniques.kt): 3 shelves (Picture it 6, Try it 8, Reason it 8) plus intro card, wired to Guess and Test, Menu button added to the stage. Book text extracted to docs/book.txt. iBooks export (assets-src/, git-ignored) holds figures, video, audio, widgets.
