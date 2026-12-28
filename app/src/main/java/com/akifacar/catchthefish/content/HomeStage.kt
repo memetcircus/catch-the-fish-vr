@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.akifacar.catchthefish.game.ChipsTriangleStage
 import com.akifacar.catchthefish.game.GardenRowsStage
+import com.akifacar.catchthefish.game.RiverCrossingStage
 
 private sealed interface Screen {
     data object Menu : Screen
@@ -46,6 +47,7 @@ fun HomeStage() {
             val back = { screen = Screen.Problems(s.id.substringBefore('.').toIntOrNull() ?: 2) }
             when (s.id) {
                 "5.1" -> GardenRowsStage(onMenu = back)
+                "6.3" -> RiverCrossingStage(onMenu = back)
                 else -> ChipsTriangleStage(onMenu = back)
             }
         }
