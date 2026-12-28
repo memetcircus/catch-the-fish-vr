@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.akifacar.catchthefish.game.ChipsTriangleStage
 import com.akifacar.catchthefish.game.GardenRowsStage
-import com.akifacar.catchthefish.game.RiverCrossingStage
+import com.akifacar.catchthefish.game.*
 
 private sealed interface Screen {
     data object Menu : Screen
@@ -48,6 +48,25 @@ fun HomeStage() {
             when (s.id) {
                 "5.1" -> GardenRowsStage(onMenu = back)
                 "6.3" -> RiverCrossingStage(onMenu = back)
+                "3.4" -> VariableStage(back)
+                "4.4" -> SpeedEquationStage(back)
+                "7.3" -> SquaresListStage(back)
+                "8.4" -> TriangularStage(back)
+                "9.3" -> HandshakeStage(back)
+                "10.7" -> JugsStage(back)
+                "11.4" -> SquareChipsStage(back)
+                "12.4" -> RemainderStage(back)
+                "13.1" -> CarpetStage(back)
+                "14.5" -> BackwardsStage(back)
+                "15.2" -> PairingStage(back)
+                "16.4" -> CouplesStage(back)
+                "17.2" -> LinesRegionsStage(back)
+                "18.1" -> CubeNetsStage(back)
+                "19.1" -> UnitChainStage(back)
+                "20.2" -> CoordinatesStage(back)
+                "21.1" -> CollectorStage(back)
+                "22.4" -> SprinklerStage(back)
+                "23.1" -> FamilySimStage(back)
                 else -> ChipsTriangleStage(onMenu = back)
             }
         }

@@ -91,3 +91,4 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Video + music: VideoStage (chapter 2 video only, CypressMediaPlayer), synthesized ambient pad (Music.kt) with On/Off pill, debug.ctf.screen video<N>. Touch navigation and sound unverified.
 - Chapter 5 interactive: GardenRows.kt (problem 5.1, drag 5 seedlings on a 5x5 grid, two rows of three detected, rods drawn). Debug: debug.ctf.screen game5.1. Plan in docs/INTERACTIVE_PLAN.md. Waiting for Akif to confirm before chapter 6.
 - Chapter 6 interactive: RiverCrossing.kt (problem 6.3 wolf/goat/cabbage, tap items and boat). Debug: debug.ctf.screen game6.3. Waiting for Akif to confirm before chapter 7.
+- Chapters 3,4,7-23 interactive (Kit.kt frame + Stages1-3, RiverCrossing, GardenRows). Each is a tap-based bench on the wooden board; logic unit-tested (PuzzleLogicTest). Sheets in docs/screens/sheet*.png. Touch input unverified on emulator. Needs Akif's final check.

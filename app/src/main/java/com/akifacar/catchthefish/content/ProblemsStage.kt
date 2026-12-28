@@ -39,7 +39,7 @@ import com.pico.spatial.ui.foundation.content.panelSize
 private const val TAG = "CTF_PROBLEMS"
 
 /** Chapters that have a playable stage for a given problem id. */
-private val PLAYABLE_PROBLEMS = setOf("2.1", "5.1", "6.3")
+private val PLAYABLE_PROBLEMS = setOf("2.1", "3.4", "4.4", "5.1", "6.3", "7.3", "8.4", "9.3", "10.7", "11.4", "12.4", "13.1", "14.5", "15.2", "16.4", "17.2", "18.1", "19.1", "20.2", "21.1", "22.4", "23.1")
 
 /**
  * All problems of one chapter: a list on the left, the chosen problem (text, figure, answer) on the right.
