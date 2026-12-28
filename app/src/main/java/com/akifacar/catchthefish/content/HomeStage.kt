@@ -8,12 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import com.akifacar.catchthefish.game.ChipsTriangleStage
+import com.akifacar.catchthefish.game.GardenRowsStage
 
 private sealed interface Screen {
     data object Menu : Screen
     data object Intro : Screen
     data class Problems(val chapter: Int) : Screen
-    data object Game : Screen
+    data class Game(val id: String) : Screen
     data class Video(val chapter: Int) : Screen
 }
 
@@ -28,6 +29,7 @@ fun HomeStage() {
         mutableStateOf<Screen>(
             when {
                 debugScreen == "intro" -> Screen.Intro
+                debugScreen.startsWith("game") -> Screen.Game(debugScreen.drop(4).ifEmpty { "2.1" })
                 debugScreen.startsWith("video") -> Screen.Video(debugScreen.drop(5).toIntOrNull() ?: 2)
                 debugScreen.startsWith("ch") -> debugScreen.drop(2).toIntOrNull()?.let { Screen.Problems(it) } ?: Screen.Menu
                 else -> Screen.Menu
@@ -38,9 +40,15 @@ fun HomeStage() {
     when (val s = screen) {
         Screen.Menu -> MenuStage { t -> screen = if (t.chapter == 1) Screen.Intro else Screen.Problems(t.chapter) }
         Screen.Intro -> IntroStage(onBack = { screen = Screen.Menu }, onPractice = { screen = Screen.Problems(1) })
-        is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { screen = Screen.Game }, onVideo = { screen = Screen.Video(s.chapter) }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
+        is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { p -> screen = Screen.Game(p.id) }, onVideo = { screen = Screen.Video(s.chapter) }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
         is Screen.Video -> VideoStage(s.chapter, onBack = { screen = Screen.Problems(s.chapter) })
-        Screen.Game -> ChipsTriangleStage(onMenu = { screen = Screen.Problems(2) })
+        is Screen.Game -> {
+            val back = { screen = Screen.Problems(s.id.substringBefore('.').toIntOrNull() ?: 2) }
+            when (s.id) {
+                "5.1" -> GardenRowsStage(onMenu = back)
+                else -> ChipsTriangleStage(onMenu = back)
+            }
+        }
     }
 }
 
