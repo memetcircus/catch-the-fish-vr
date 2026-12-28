@@ -46,7 +46,7 @@ private val PLAYABLE_PROBLEMS = setOf("2.1")
  * [onPlay] starts the playable stage of a problem; [onBack] returns to the Tool Wall.
  */
 @Composable
-fun ProblemsStage(chapter: Int, onBack: () -> Unit, onPlay: (Problem) -> Unit, initialIndex: Int = 0) {
+fun ProblemsStage(chapter: Int, onBack: () -> Unit, onPlay: (Problem) -> Unit, onVideo: () -> Unit, initialIndex: Int = 0) {
     val ctx = LocalContext.current
     val problems = remember(chapter) { ProblemBank.forChapter(ctx, chapter) }
     var selected by remember(chapter) { mutableStateOf(problems[initialIndex.coerceIn(problems.indices)]) }
@@ -59,6 +59,9 @@ fun ProblemsStage(chapter: Int, onBack: () -> Unit, onPlay: (Problem) -> Unit, i
     titlePill(titleE, Techniques.titleOf(chapter), "Chapter $chapter  -  ${problems.size} problems")
     val backE = remember { Entity().apply { moveTo(Vector3(-0.68f, 2.0f, WALL_Z + 0.02f)) } }
     pillButton(backE, "Back", 240) { Log.i(TAG, "back"); onBack() }
+
+    val musicE = remember { Entity().apply { moveTo(Vector3(0.70f, 2.0f, WALL_Z + 0.02f)) } }
+    pillButton(musicE, if (Ambient.on) "Music: On" else "Music: Off", 280) { Ambient.toggle() }
 
     val listE = remember { Entity().apply { moveTo(Vector3(-0.60f, 1.47f, WALL_Z + 0.02f)) } }
     listE.components.set(attachmentPanelComponent(size = panelSize(520.dp, 840.dp)) {
@@ -96,6 +99,13 @@ fun ProblemsStage(chapter: Int, onBack: () -> Unit, onPlay: (Problem) -> Unit, i
                         .clickable { showAnswer = !showAnswer },
                     contentAlignment = Alignment.Center,
                 ) { Text(if (showAnswer) "Hide answer" else "Show answer", fontSize = 28.sp, color = Color.White, fontWeight = FontWeight.Bold) }
+                if (chapter in CHAPTERS_WITH_VIDEO) {
+                    Box(
+                        Modifier.height(72.dp).weight(1f).clip(RoundedCornerShape(36.dp)).background(Color(0xFF3E7D5A))
+                            .clickable { Log.i(TAG, "video"); onVideo() },
+                        contentAlignment = Alignment.Center,
+                    ) { Text("Watch video", fontSize = 28.sp, color = Color.White, fontWeight = FontWeight.Bold) }
+                }
                 if (selected.id in PLAYABLE_PROBLEMS) {
                     Box(
                         Modifier.height(72.dp).weight(1f).clip(RoundedCornerShape(36.dp)).background(Color(0xFF2E8BF0))
@@ -119,7 +129,7 @@ fun ProblemsStage(chapter: Int, onBack: () -> Unit, onPlay: (Problem) -> Unit, i
 
     SpatialView { content, _ ->
         decor.forEach { root.addChild(it) }
-        listOf(titleE, backE, listE, detailE).forEach { root.addChild(it) }
+        listOf(titleE, backE, musicE, listE, detailE).forEach { root.addChild(it) }
         content.addEntity(root)
         Log.i(TAG, "problems ready chapter=$chapter count=${problems.size}")
     }

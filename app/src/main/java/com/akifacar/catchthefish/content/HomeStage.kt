@@ -1,6 +1,7 @@
 package com.akifacar.catchthefish.content
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ private sealed interface Screen {
     data object Intro : Screen
     data class Problems(val chapter: Int) : Screen
     data object Game : Screen
+    data class Video(val chapter: Int) : Screen
 }
 
 /** Tool Wall first. A shelf item opens its problem list; problem 2.1 can start the Chips Triangle stage. */
@@ -26,15 +28,18 @@ fun HomeStage() {
         mutableStateOf<Screen>(
             when {
                 debugScreen == "intro" -> Screen.Intro
+                debugScreen.startsWith("video") -> Screen.Video(debugScreen.drop(5).toIntOrNull() ?: 2)
                 debugScreen.startsWith("ch") -> debugScreen.drop(2).toIntOrNull()?.let { Screen.Problems(it) } ?: Screen.Menu
                 else -> Screen.Menu
             }
         )
     }
+    DisposableEffect(Unit) { Ambient.start(); onDispose { Ambient.stop() } }
     when (val s = screen) {
         Screen.Menu -> MenuStage { t -> screen = if (t.chapter == 1) Screen.Intro else Screen.Problems(t.chapter) }
         Screen.Intro -> IntroStage(onBack = { screen = Screen.Menu }, onPractice = { screen = Screen.Problems(1) })
-        is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { screen = Screen.Game }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
+        is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { screen = Screen.Game }, onVideo = { screen = Screen.Video(s.chapter) }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
+        is Screen.Video -> VideoStage(s.chapter, onBack = { screen = Screen.Problems(s.chapter) })
         Screen.Game -> ChipsTriangleStage(onMenu = { screen = Screen.Problems(2) })
     }
 }

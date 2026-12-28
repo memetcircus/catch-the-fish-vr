@@ -90,6 +90,9 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
         })
     }
 
+    val musicE = remember { Entity().apply { moveTo(Vector3(0.70f, 2.0f, WALL_Z + 0.02f)) } }
+    pillButton(musicE, if (Ambient.on) "Music: On" else "Music: Off", 280) { Ambient.toggle() }
+
     val introEntity = remember { Entity().apply { moveTo(Vector3(0f, 1.855f, WALL_Z + 0.02f)) } }
     introEntity.components.set(attachmentPanelComponent(size = panelSize(900.dp, 84.dp)) {
         Row(
@@ -107,6 +110,7 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
         root.addChild(titleEntity)
         shelfEntities.values.forEach { root.addChild(it) }
         root.addChild(introEntity)
+        root.addChild(musicE)
         content.addEntity(root)
         Log.i(TAG, "menu ready")
     }
