@@ -11,6 +11,12 @@ import com.akifacar.catchthefish.game.ChipsTriangleStage
 import com.akifacar.catchthefish.game.GardenRowsStage
 import com.akifacar.catchthefish.game.*
 
+/** The playable problem a chapter card opens directly. The problem list stays one Back press away. */
+private val GAME_OF_CHAPTER = mapOf(
+    2 to "2.1", 3 to "3.4", 4 to "4.4", 5 to "5.1", 6 to "6.3", 7 to "7.3", 8 to "8.4", 9 to "9.3", 10 to "10.7", 11 to "11.4", 12 to "12.4",
+    13 to "13.1", 14 to "14.5", 15 to "15.2", 16 to "16.4", 17 to "17.2", 18 to "18.1", 19 to "19.1", 20 to "20.2", 21 to "21.1", 22 to "22.4", 23 to "23.1",
+)
+
 private sealed interface Screen {
     data object Menu : Screen
     data object Intro : Screen
@@ -39,7 +45,13 @@ fun HomeStage() {
     }
     DisposableEffect(Unit) { Ambient.start(); onDispose { Ambient.stop() } }
     when (val s = screen) {
-        Screen.Menu -> MenuStage { t -> screen = if (t.chapter == 1) Screen.Intro else Screen.Problems(t.chapter) }
+        Screen.Menu -> MenuStage { t ->
+            screen = when {
+                t.chapter == 1 -> Screen.Intro
+                t.chapter in GAME_OF_CHAPTER -> Screen.Game(GAME_OF_CHAPTER.getValue(t.chapter))
+                else -> Screen.Problems(t.chapter)
+            }
+        }
         Screen.Intro -> IntroStage(onBack = { screen = Screen.Menu }, onPractice = { screen = Screen.Problems(1) })
         is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { p -> screen = Screen.Game(p.id) }, onVideo = { screen = Screen.Video(s.chapter) }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
         is Screen.Video -> VideoStage(s.chapter, onBack = { screen = Screen.Problems(s.chapter) })
