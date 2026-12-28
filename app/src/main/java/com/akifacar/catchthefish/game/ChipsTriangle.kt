@@ -441,6 +441,7 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel(), onMenu:
         if (!debuggable) return@LaunchedEffect
         val mode = try { Runtime.getRuntime().exec(arrayOf("getprop", "debug.ctf.autoplay")).inputStream.bufferedReader().readText().trim() } catch (_: Throwable) { "" }
         if (mode.isEmpty()) return@LaunchedEffect
+        if (mode == "menu") { delay(4000); Log.i(TAG, "autoplay: back to menu"); onMenu?.invoke(); return@LaunchedEffect }
         // A plan maps chip index -> slot. Boards are slot -> value, so invert a board into a plan.
         fun planOf(board: IntArray) = IntArray(6) { c -> board.indexOf(level.chips[c]) }
         val solve = planOf(GuessAndTest.solutions(level).first())
