@@ -45,3 +45,17 @@ Geri kalan 23 tekniğin hepsi aynı çerçevede genişletilebilir.
 - Jüri APK'yı kendi emulator'ünde çalıştıracak. Her şey çevrimdışı çalışabilmeli.
 - "Yeni proje" onayı için Sponsor'a kısa bir e-posta gönder (hello@picospaceprogram.com).
 - Marka kuralı: arayüzde ve videoda üçüncü taraf ürün adı yok.
+
+## Main menu (Tool Wall) - draft 2026-12-28
+
+Flow: Title scene -> Tool Wall -> technique shelf item -> problem list -> stage. Every stage has a Menu button back to the Tool Wall.
+
+Placement (Meta MR design guideline, 2025): content about 1 m away, slightly below eye line, world-locked, billboarded, sized by angular size, direct (press/grab) and indirect (ray/pinch) input both work, no head-locked UI.
+
+Shelves (book chapter in brackets), 22 techniques plus the intro:
+- Intro: How to Solve [1] (Data / Unknown / Condition), pinned on the left.
+- Picture it (6): Draw a Picture [5], Draw a Diagram [6], Make a List/Table [7], Use a Model [18], Use Coordinates [20], Use Symmetry [21].
+- Try it (8): Guess and Test [2], Use a Variable [3], Solve an Equation [4], Look for a Pattern [8], Use Properties of Numbers [12], Look for a Formula [17], Use Dimensional Analysis [19], Do a Simulation [23].
+- Reason it (8): Solve a Simpler Problem [9], Use Logic [10], Use Indirect Reasoning [11], Solve an Equivalent Problem [13], Work Backwards [14], Use Cases [15], Identify Subgoals [16], Consider Extreme Cases [22].
+
+States: playable (lit), coming soon (dim, tag), solved count as fish icons. First build: only Guess and Test is lit.
