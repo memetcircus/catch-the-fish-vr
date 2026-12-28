@@ -102,7 +102,7 @@ private val SPECS = mapOf(
     "goat" to ModelSpec("goat.glb", 0.098f, 0f, -0.889f, 0f),
     "cabbage" to ModelSpec("cabbage.glb", 0.040f, 0f, -0.941f, 0f),
     "farmer" to ModelSpec("farmer.glb", 0.165f, 0.023f, 0.676f, 0.104f),
-    "boat" to ModelSpec("boat.glb", 0.165f, 0f, 0f, 0f),
+    "boat" to ModelSpec("boat.glb", 0.095f, 0f, 0f, 0f),
 )
 
 private fun loadModel(context: android.content.Context, key: String): Entity {
@@ -189,7 +189,7 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
     val models = listOf(wolf, goat, cabbageM)
     // Containers move; the models inside turn to face where they are going.
     val animals = remember { List(3) { Entity().apply { addChild(models[it]); at(slot(it, 0)) } } }
-    val boat = remember { Entity().apply { addChild(boatM); addChild(farmerM.apply { at(Vector3(-0.075f, 0.028f, 0f)); turn(0f, -90f) }); at(boatSpot(0)) } }
+    val boat = remember { Entity().apply { addChild(boatM); addChild(farmerM.apply { at(Vector3(-0.043f, 0.016f, 0f)); turn(0f, -90f) }); at(boatSpot(0)) } }
 
     fun face(i: Int, yaw: Float) { models[i].turn(0f, yaw) }
     fun snap() {
@@ -365,7 +365,7 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
         var t = 0f
         while (true) {
             waves.forEachIndexed { k, w ->
-                val x = -0.13f + ((t * 0.04f + k * 0.045f) % 0.26f)
+                val x = -0.13f + ((t * 0.012f + k * 0.045f) % 0.26f)
                 w.at(Vector3(x, 0.0f, -0.30f + k * 0.12f))
             }
             t += 1f; delay(50)
