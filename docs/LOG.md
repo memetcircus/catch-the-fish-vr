@@ -92,3 +92,4 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Chapter 5 interactive: GardenRows.kt (problem 5.1, drag 5 seedlings on a 5x5 grid, two rows of three detected, rods drawn). Debug: debug.ctf.screen game5.1. Plan in docs/INTERACTIVE_PLAN.md. Waiting for Akif to confirm before chapter 6.
 - Chapter 6 interactive: RiverCrossing.kt (problem 6.3 wolf/goat/cabbage, tap items and boat). Debug: debug.ctf.screen game6.3. Waiting for Akif to confirm before chapter 7.
 - Chapters 3,4,7-23 interactive (Kit.kt frame + Stages1-3, RiverCrossing, GardenRows). Each is a tap-based bench on the wooden board; logic unit-tested (PuzzleLogicTest). Sheets in docs/screens/sheet*.png. Touch input unverified on emulator. Needs Akif's final check.
+- 6.3 redesigned: real pictures (OpenMoji), a state diagram that grows with every trip, red dead ends, tap a box to go back. Autoplay modes solve|wrong|dead.
