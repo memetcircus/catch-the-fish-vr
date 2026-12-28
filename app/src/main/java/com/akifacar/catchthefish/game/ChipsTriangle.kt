@@ -273,7 +273,7 @@ fun ChipsTriangleStage(first: ChipsTriangleLevel = ChipsTriangleLevel(), onMenu:
             Modifier.fillMaxSize().clip(androidx.compose.foundation.shape.RoundedCornerShape(42.dp))
                 .background(Color(0xF07A5A2E)).clickable { Log.i(TAG, "menu pressed"); onMenu() },
             contentAlignment = Alignment.Center,
-        ) { Text("Menu", fontSize = 34.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
+        ) { Text("Back", fontSize = 34.sp, color = Color.White, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
     })
     val chipSlot = remember { IntArray(6) { -1 } }
     // Unsnapped finger position per chip, so a chip can be pulled out of a slot smoothly.

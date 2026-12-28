@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,15 +41,8 @@ import com.pico.spatial.ui.foundation.content.attachmentPanelComponent
 import com.pico.spatial.ui.foundation.content.panelSize
 
 private const val TAG = "CTF_MENU"
-private const val WALL_Z = -1.3f
 
-private val INK = Color(0xFF1B2A44)
-private val PAPER = Color(0xF0F6F1E6)
-private val AMBER = Color(0xFFF2A93B)
-private val DIM = Color(0xFFD9D2C2)
-private val BROWN = Color(0xFF7A5A2E)
 
-private fun Entity.moveTo(p: Vector3) { components[TransformComponent::class.java]?.setPosition(p) }
 
 /**
  * Main menu ("Tool Wall"): a wooden wall about 1.3 m away with one shelf per group of techniques.
@@ -60,24 +50,15 @@ private fun Entity.moveTo(p: Vector3) { components[TransformComponent::class.jav
  */
 @Composable
 fun MenuStage(onOpen: (Technique) -> Unit) {
-    var message by remember { mutableStateOf("Pick a tool from the wall") }
+    val message = "Pick a tool from the wall"
     val root = remember { Entity() }
 
     fun tap(t: Technique) {
         Log.i(TAG, "tap chapter=${t.chapter} playable=${t.playable}")
-        if (t.playable) onOpen(t) else message = "${t.title}: coming soon"
+        onOpen(t)
     }
 
-    val decor = remember {
-        val wall = ModelEntity(MeshResource.createBox(Vector3(1.75f, 1.3f, 0.03f), 0.03f), woodMaterial()).apply {
-            moveTo(Vector3(0f, 1.5f, WALL_Z - 0.03f))
-        }
-        val sun = Entity().apply {
-            components.set(DirectionalLightComponent(Color4(1f, 0.96f, 0.9f, 1f), 1500f, true))
-            components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(-35f, 25f, 0f))
-        }
-        listOf(wall, sun)
-    }
+    val decor = remember { wallEntities() }
 
     val titleEntity = remember { Entity().apply { moveTo(Vector3(0f, 2.0f, WALL_Z)) } }
     titleEntity.components.set(attachmentPanelComponent(size = panelSize(900.dp, 130.dp)) {
@@ -91,6 +72,8 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
         }
     })
 
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val counts = remember { ProblemBank.load(ctx).groupingBy { it.chapter }.eachCount() }
     val shelfX = mapOf(Shelf.Picture to -0.50f, Shelf.Try to 0f, Shelf.Reason to 0.50f)
     val shelfEntities = remember { Shelf.entries.associateWith { Entity().apply { moveTo(Vector3(shelfX.getValue(it), 1.46f, WALL_Z + 0.02f)) } } }
     Shelf.entries.forEach { shelf ->
@@ -102,7 +85,7 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
                 Text(shelf.title, fontSize = 42.sp, color = INK, fontWeight = FontWeight.Bold)
                 Text(shelf.subtitle, fontSize = 26.sp, color = BROWN)
                 Spacer(Modifier.height(4.dp))
-                Techniques.onShelf(shelf).forEach { t -> TechniqueCard(t) { tap(t) } }
+                Techniques.onShelf(shelf).forEach { t -> TechniqueCard(t, counts[t.chapter] ?: 0) { tap(t) } }
             }
         })
     }
@@ -115,7 +98,7 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Text("Start here: How to Solve a Problem", fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.Bold)
+            Text("Start here: How to Solve a Problem  (${counts[1] ?: 0})", fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.Bold)
         }
     })
 
@@ -130,7 +113,7 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
 }
 
 @Composable
-private fun TechniqueCard(t: Technique, onClick: () -> Unit) {
+private fun TechniqueCard(t: Technique, count: Int, onClick: () -> Unit) {
     val bg = if (t.playable) AMBER else DIM
     val fg = if (t.playable) INK else Color(0xFF7B766A)
     Row(
@@ -144,7 +127,7 @@ private fun TechniqueCard(t: Technique, onClick: () -> Unit) {
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(t.title, fontSize = 27.sp, color = fg, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (!t.playable) Text("Coming soon", fontSize = 20.sp, color = fg)
+            Text(if (t.playable) "Playable  -  $count problems" else "$count problems", fontSize = 20.sp, color = fg)
         }
     }
 }

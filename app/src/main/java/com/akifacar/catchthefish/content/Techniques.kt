@@ -40,5 +40,7 @@ object Techniques {
         Technique(22, "Extreme Cases", Shelf.Reason),
     )
 
+    fun titleOf(chapter: Int) = if (chapter == 1) intro.title else all.first { it.chapter == chapter }.title
+
     fun onShelf(s: Shelf) = all.filter { it.shelf == s }
 }
