@@ -294,7 +294,7 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
     val problemE = remember { Entity().apply { at(Vector3(-0.84f, 1.55f, Z + 0.05f)) } }
     val diagramE = remember { Entity().apply { at(Vector3(0.98f, 1.50f, Z + 0.05f)) } }
     val menuE = remember { Entity().apply { at(Vector3(-0.82f, 2.05f, Z + 0.05f)) } }
-    val resetE = remember { Entity().apply { at(Vector3(0f, 0.98f, Z + 0.05f)) } }
+    val resetE = remember { Entity().apply { at(Vector3(0f, 1.30f, Z + 0.30f)) } }
     statusE.components.set(attachmentPanelComponent(size = panelSize(1000.dp, 84.dp)) {
         val bg = when { solved -> 0xE02E7D46; failed -> 0xE0A8452A; else -> 0xD01B2A44 }
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(42.dp)).background(Color(bg)), contentAlignment = Alignment.Center) {
@@ -316,35 +316,68 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
     })
     diagramE.components.set(attachmentPanelComponent(size = panelSize(740.dp, 980.dp)) {
         val rows = riverLayout(nodes).let { if (it.size > 13) it.takeLast(13) else it }
+        val rowH = 64.dp
+        val density = androidx.compose.ui.platform.LocalDensity.current
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(Color(0xF0F6F1E6)).padding(18.dp)) {
             Text("Your diagram   (trips: $trips)", fontSize = 40.sp, color = ink, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
-            rows.forEach { (n, level) ->
-                val node = nodes[n]
-                Row(Modifier.padding(start = (level * 20).dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        when { node.parent < 0 -> "Start"; node.cargo >= 0 -> "+ ${NAMES[node.cargo]}"; else -> "alone" },
-                        fontSize = 28.sp, color = Color(0xFF7A5A2E), modifier = Modifier.width(130.dp),
-                    )
-                    val border = when { n == cur -> Color(0xFF2E8BF0); solved && n in onPath -> Color(0xFF2E7D46); node.bad != null -> Color(0xFFA8452A); else -> Color(0xFFB8B2A5) }
-                    val fill = when { node.bad != null -> Color(0x33A8452A); solved && n in onPath -> Color(0x332E7D46); else -> Color(0xFFFFFFFF) }
-                    Row(
-                        Modifier.clip(RoundedCornerShape(12.dp)).background(fill).border(if (n == cur) 4.dp else 2.dp, border, RoundedCornerShape(12.dp))
-                            .clickable { goBack(n) }.padding(horizontal = 6.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(Modifier.width(208.dp)) {
-                            if (node.farmer == 0) Image(art[3], "Farmer", Modifier.size(52.dp))
-                            (0..2).filter { (node.left shr it) and 1 == 1 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
+            Box(Modifier.fillMaxSize()) {
+                // Arrows first, under the boxes: one from each node's parent row down to it, bent sideways when the level changes (a branch).
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    val rowHpx = with(density) { rowH.toPx() }
+                    val indentPx = with(density) { 20.dp.toPx() }
+                    val arrowColor = androidx.compose.ui.graphics.Color(0xFF6E9E52)
+                    rows.forEachIndexed { ri, (n, level) ->
+                        val node = nodes[n]
+                        if (node.parent < 0) return@forEachIndexed
+                        val pi = rows.indexOfFirst { it.first == node.parent }
+                        if (pi < 0) return@forEachIndexed
+                        val parentLevel = rows[pi].second
+                        val x0 = 148f + parentLevel * indentPx
+                        val y0 = pi * rowHpx + rowHpx * 0.78f
+                        val x1 = 148f + level * indentPx
+                        val y1 = ri * rowHpx + rowHpx * 0.22f
+                        val path = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(x0, y0)
+                            if (level == parentLevel) { lineTo(x1, y1) } else { lineTo(x0, y1 - 14f); lineTo(x1, y1) }
                         }
-                        Text("~", fontSize = 36.sp, color = Color(0xFF2E8BF0), fontWeight = FontWeight.Bold)
-                        Row(Modifier.width(208.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                            (0..2).filter { (node.left shr it) and 1 == 0 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
-                            if (node.farmer == 1) Image(art[3], "Farmer", Modifier.size(52.dp))
+                        drawPath(path, arrowColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
+                        // arrow head at (x1, y1)
+                        val ah = androidx.compose.ui.graphics.Path().apply {
+                            moveTo(x1, y1); lineTo(x1 - 9f, y1 - 14f); lineTo(x1 + 9f, y1 - 14f); close()
+                        }
+                        drawPath(ah, arrowColor)
+                    }
+                }
+                Column {
+                    rows.forEachIndexed { ri, (n, level) ->
+                        val node = nodes[n]
+                        Row(Modifier.height(rowH).padding(start = (level * 20).dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                when { node.parent < 0 -> "Start"; node.cargo >= 0 -> "+ ${NAMES[node.cargo]}"; else -> "alone" },
+                                fontSize = 28.sp, color = Color(0xFF7A5A2E), modifier = Modifier.width(130.dp),
+                            )
+                            val border = when { n == cur -> Color(0xFF2E8BF0); solved && n in onPath -> Color(0xFF2E7D46); node.bad != null -> Color(0xFFA8452A); else -> Color(0xFFB8B2A5) }
+                            val fill = when { node.bad != null -> Color(0x33A8452A); solved && n in onPath -> Color(0x332E7D46); else -> Color(0xFFFFFFFF) }
+                            Row(
+                                Modifier.clip(RoundedCornerShape(12.dp)).background(fill).border(if (n == cur) 4.dp else 2.dp, border, RoundedCornerShape(12.dp))
+                                    .clickable { goBack(n) }.padding(horizontal = 6.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Row(Modifier.width(208.dp)) {
+                                    if (node.farmer == 0) Image(art[3], "Farmer", Modifier.size(52.dp))
+                                    (0..2).filter { (node.left shr it) and 1 == 1 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
+                                }
+                                Text("~", fontSize = 36.sp, color = Color(0xFF2E8BF0), fontWeight = FontWeight.Bold)
+                                Row(Modifier.width(208.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+                                    (0..2).filter { (node.left shr it) and 1 == 0 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
+                                    if (node.farmer == 1) Image(art[3], "Farmer", Modifier.size(52.dp))
+                                }
+                            }
+                            if (node.bad != null) Text(" X", fontSize = 40.sp, color = Color(0xFFA8452A), fontWeight = FontWeight.Bold)
+                            else if (node.seen) Text(" again", fontSize = 26.sp, color = Color(0xFFF2A93B), fontWeight = FontWeight.Bold)
                         }
                     }
-                    if (node.bad != null) Text(" X", fontSize = 40.sp, color = Color(0xFFA8452A), fontWeight = FontWeight.Bold)
-                    else if (node.seen) Text(" again", fontSize = 26.sp, color = Color(0xFFF2A93B), fontWeight = FontWeight.Bold)
                 }
             }
         }

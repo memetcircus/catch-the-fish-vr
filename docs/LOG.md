@@ -95,3 +95,10 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - 6.3 redesigned: real pictures (OpenMoji), a state diagram that grows with every trip, red dead ends, tap a box to go back. Autoplay modes solve|wrong|dead.
 - 6.3 upgraded to real 3D models (Quaternius/Mint CC0 glTF: wolf, goat, cabbage, farmer, rowboat) on a tilted diorama table. Animals hop into the boat, ride across, get eaten visibly on a dead end. Diagram panel unchanged. Models in app/src/main/assets/models, credited in CREDITS.md.
 - 6.3 tuning: boat scale 0.165->0.095 (was almost as wide as the river), farmer's in-boat offset scaled to match, water-shimmer drift slowed 0.04->0.012 per tick (river no longer rushes).
+- 6.3 diagram + reset button fix: the state diagram now draws a green arrow from each box to the box it led to
+  (Canvas overlay under the existing vertical/indented box list), matching the book's tree-with-arrows style
+  (see docs/book pages ~114-119: boxes joined by green arrows, branch points split into a V, dead ends red).
+  Reset button ("Start over"/"Play again") was sitting behind the tilted board and invisible; moved from
+  Vector3(0, 0.98, Z+0.05) to Vector3(0, 1.30, Z+0.30), now clear of the board in both the win and dead-end
+  states. Verified on the emulator with debug.ctf.autoplay solve (7-trip diagram with arrows, "Play again"
+  visible) and wrong (dead-end message, "Play again" visible, no clipping).
