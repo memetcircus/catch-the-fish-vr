@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +70,42 @@ internal fun riverLayout(nodes: List<RiverNode>): List<Pair<Int, Int>> {
     val out = mutableListOf<Pair<Int, Int>>()
     fun go(n: Int, level: Int) { out.add(n to level); kids[n]?.forEachIndexed { k, c -> go(c, if (k == 0) level else level + 1) } }
     go(0, 0)
+    return out
+}
+
+/** Book-style compact code for a box, e.g. "fcgw|" (farmer+cabbage+goat+wolf on the left, nothing on the right). */
+internal fun riverCode(n: RiverNode): String {
+    fun side(bank: Int): String {
+        val sb = StringBuilder()
+        if (n.farmer == bank) sb.append('f')
+        if ((n.left shr 0) and 1 == (if (bank == 0) 1 else 0)) sb.append('w')
+        if ((n.left shr 1) and 1 == (if (bank == 0) 1 else 0)) sb.append('g')
+        if ((n.left shr 2) and 1 == (if (bank == 0) 1 else 0)) sb.append('c')
+        return sb.toString()
+    }
+    return "${side(0)}|${side(1)}"
+}
+
+/** Tree layout like the book's Diagram 6.3: every node gets an (x, y) slot, y = trip depth, x spread so siblings split left/right of their parent. */
+internal class RiverSlot(val node: Int, val depth: Int, val x: Float)
+
+internal fun riverTree(nodes: List<RiverNode>): List<RiverSlot> {
+    val kids = nodes.indices.filter { nodes[it].parent >= 0 }.groupBy { nodes[it].parent }
+    fun leafSpan(n: Int): Int { val c = kids[n]; return if (c.isNullOrEmpty()) 1 else c.sumOf { leafSpan(it) } }
+    val out = mutableListOf<RiverSlot>()
+    fun go(n: Int, depth: Int, x0: Float, x1: Float) {
+        out.add(RiverSlot(n, depth, (x0 + x1) / 2f))
+        val c = kids[n] ?: return
+        var cursor = x0
+        val spans = c.map { leafSpan(it) }
+        val total = spans.sum().coerceAtLeast(1)
+        c.forEachIndexed { i, child ->
+            val w = (x1 - x0) * spans[i] / total
+            go(child, depth + 1, cursor, cursor + w)
+            cursor += w
+        }
+    }
+    go(0, 0, 0f, 1f)
     return out
 }
 
@@ -292,7 +329,7 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
     hit(hits[3], 330, 220, 0.05f) { Log.i(TAG, "tap boat"); row() }
     val statusE = remember { Entity().apply { at(Vector3(0f, 2.05f, Z)) } }
     val problemE = remember { Entity().apply { at(Vector3(-0.84f, 1.55f, Z + 0.05f)) } }
-    val diagramE = remember { Entity().apply { at(Vector3(0.98f, 1.50f, Z + 0.05f)) } }
+    val diagramE = remember { Entity().apply { at(Vector3(0.84f, 1.50f, Z + 0.05f)) } }
     val menuE = remember { Entity().apply { at(Vector3(-0.82f, 2.05f, Z + 0.05f)) } }
     val resetE = remember { Entity().apply { at(Vector3(0f, 1.30f, Z + 0.30f)) } }
     statusE.components.set(attachmentPanelComponent(size = panelSize(1000.dp, 84.dp)) {
@@ -314,68 +351,85 @@ fun RiverCrossingStage(onMenu: (() -> Unit)? = null) {
             if (fails >= 2 && !solved) { Spacer(Modifier.height(10.dp)); Text("Hint: start with the goat, and bring something back.", fontSize = 26.sp, color = Color(0xFF2E8BF0), fontWeight = FontWeight.Bold) }
         }
     })
-    diagramE.components.set(attachmentPanelComponent(size = panelSize(740.dp, 980.dp)) {
-        val rows = riverLayout(nodes).let { if (it.size > 13) it.takeLast(13) else it }
-        val rowH = 64.dp
+    diagramE.components.set(attachmentPanelComponent(size = panelSize(640.dp, 980.dp)) {
+        // Book style (Diagram 6.3): each box is a compact code like "fcgw|", joined top-to-bottom by green
+        // arrows, a branch point splits into a V with the trip number on each arrow, dead ends turn red.
+        // Fixed-height panel, no scroll in VR attachment panels: rowH must fit the worst case of 7 trips
+        // (8 rows, depth 0..7) within this panel's height, or later boxes render below the visible area.
+        val slots = riverTree(nodes)
         val density = androidx.compose.ui.platform.LocalDensity.current
+        val rowH = 92.dp
+        val boxW = 180.dp
         Column(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(Color(0xF0F6F1E6)).padding(18.dp)) {
-            Text("Your diagram   (trips: $trips)", fontSize = 40.sp, color = ink, fontWeight = FontWeight.Bold)
+            Text("Your diagram   (trips: $trips)", fontSize = 36.sp, color = ink, fontWeight = FontWeight.Bold, maxLines = 1)
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxSize()) {
-                // Arrows first, under the boxes: one from each node's parent row down to it, bent sideways when the level changes (a branch).
+                val rowHpx = with(density) { rowH.toPx() }
+                val boxWpx = with(density) { boxW.toPx() }
+                val panelWpx = with(density) { 600.dp.toPx() }
+                fun xOf(x: Float) = 30f + x * (panelWpx - 60f)
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val rowHpx = with(density) { rowH.toPx() }
-                    val indentPx = with(density) { 20.dp.toPx() }
-                    val arrowColor = androidx.compose.ui.graphics.Color(0xFF6E9E52)
-                    rows.forEachIndexed { ri, (n, level) ->
-                        val node = nodes[n]
-                        if (node.parent < 0) return@forEachIndexed
-                        val pi = rows.indexOfFirst { it.first == node.parent }
-                        if (pi < 0) return@forEachIndexed
-                        val parentLevel = rows[pi].second
-                        val x0 = 148f + parentLevel * indentPx
-                        val y0 = pi * rowHpx + rowHpx * 0.78f
-                        val x1 = 148f + level * indentPx
-                        val y1 = ri * rowHpx + rowHpx * 0.22f
-                        val path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(x0, y0)
-                            if (level == parentLevel) { lineTo(x1, y1) } else { lineTo(x0, y1 - 14f); lineTo(x1, y1) }
-                        }
+                    val arrowColor = androidx.compose.ui.graphics.Color(0xFF3E8E41)
+                    slots.forEach { s ->
+                        val node = nodes[s.node]
+                        if (node.parent < 0) return@forEach
+                        val p = slots.firstOrNull { it.node == node.parent } ?: return@forEach
+                        val x0 = xOf(p.x); val y0 = p.depth * rowHpx + rowHpx * 0.82f
+                        val x1 = xOf(s.x); val y1 = s.depth * rowHpx + rowHpx * 0.20f
+                        val path = androidx.compose.ui.graphics.Path().apply { moveTo(x0, y0); lineTo(x1, y1) }
                         drawPath(path, arrowColor, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f))
-                        // arrow head at (x1, y1)
                         val ah = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(x1, y1); lineTo(x1 - 9f, y1 - 14f); lineTo(x1 + 9f, y1 - 14f); close()
+                            val ang = kotlin.math.atan2(y1 - y0, x1 - x0)
+                            val hx = x1 - 16f * kotlin.math.cos(ang); val hy = y1 - 16f * kotlin.math.sin(ang)
+                            moveTo(x1, y1)
+                            lineTo(hx - 8f * kotlin.math.sin(ang), hy + 8f * kotlin.math.cos(ang))
+                            lineTo(hx + 8f * kotlin.math.sin(ang), hy - 8f * kotlin.math.cos(ang))
+                            close()
                         }
                         drawPath(ah, arrowColor)
                     }
                 }
-                Column {
-                    rows.forEachIndexed { ri, (n, level) ->
-                        val node = nodes[n]
-                        Row(Modifier.height(rowH).padding(start = (level * 20).dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                slots.forEach { s ->
+                    val node = nodes[s.node]
+                    val trip = generateSequence(s.node) { nodes[it].parent.takeIf { p -> p >= 0 } }.count() - 1
+                    if (trip >= 1) {
+                        val p = slots.firstOrNull { it.node == node.parent }
+                        if (p != null) {
+                            val mx = (xOf(p.x) + xOf(s.x)) / 2f
+                            val my = (p.depth * rowHpx * 0 + (p.depth + s.depth) / 2f * rowHpx)
                             Text(
-                                when { node.parent < 0 -> "Start"; node.cargo >= 0 -> "+ ${NAMES[node.cargo]}"; else -> "alone" },
-                                fontSize = 28.sp, color = Color(0xFF7A5A2E), modifier = Modifier.width(130.dp),
+                                "$trip", fontSize = 22.sp, color = Color(0xFF3E8E41), fontWeight = FontWeight.Bold,
+                                modifier = Modifier.offset(
+                                    x = with(density) { (mx - 8f).toDp() },
+                                    y = with(density) { (my - 14f).toDp() },
+                                ),
                             )
-                            val border = when { n == cur -> Color(0xFF2E8BF0); solved && n in onPath -> Color(0xFF2E7D46); node.bad != null -> Color(0xFFA8452A); else -> Color(0xFFB8B2A5) }
-                            val fill = when { node.bad != null -> Color(0x33A8452A); solved && n in onPath -> Color(0x332E7D46); else -> Color(0xFFFFFFFF) }
-                            Row(
-                                Modifier.clip(RoundedCornerShape(12.dp)).background(fill).border(if (n == cur) 4.dp else 2.dp, border, RoundedCornerShape(12.dp))
-                                    .clickable { goBack(n) }.padding(horizontal = 6.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Row(Modifier.width(208.dp)) {
-                                    if (node.farmer == 0) Image(art[3], "Farmer", Modifier.size(52.dp))
-                                    (0..2).filter { (node.left shr it) and 1 == 1 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
-                                }
-                                Text("~", fontSize = 36.sp, color = Color(0xFF2E8BF0), fontWeight = FontWeight.Bold)
-                                Row(Modifier.width(208.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
-                                    (0..2).filter { (node.left shr it) and 1 == 0 }.forEach { Image(art[it], NAMES[it], Modifier.size(52.dp)) }
-                                    if (node.farmer == 1) Image(art[3], "Farmer", Modifier.size(52.dp))
-                                }
+                        }
+                    }
+                    val border = when { s.node == cur -> Color(0xFF2E8BF0); solved && s.node in onPath -> Color(0xFF2E7D46); node.bad != null -> Color(0xFFA8452A); else -> Color(0xFFB8B2A5) }
+                    val fill = when { node.bad != null -> Color(0xFFF7DCD6); solved && s.node in onPath -> Color(0xFFDCEEDC); else -> Color(0xFFFFFFFF) }
+                    Box(
+                        Modifier
+                            .offset(
+                                x = with(density) { (xOf(s.x) - boxWpx / 2f).toDp() },
+                                y = with(density) { (s.depth * rowHpx + rowHpx * 0.20f).toDp() },
+                            )
+                            .width(boxW)
+                            .clip(RoundedCornerShape(10.dp)).background(fill)
+                            .border(if (s.node == cur) 4.dp else 2.dp, border, RoundedCornerShape(10.dp))
+                            .clickable { goBack(s.node) }.padding(horizontal = 6.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row {
+                                if (node.farmer == 0) Image(art[3], "Farmer", Modifier.size(22.dp))
+                                (0..2).filter { (node.left shr it) and 1 == 1 }.forEach { Image(art[it], NAMES[it], Modifier.size(22.dp)) }
                             }
-                            if (node.bad != null) Text(" X", fontSize = 40.sp, color = Color(0xFFA8452A), fontWeight = FontWeight.Bold)
-                            else if (node.seen) Text(" again", fontSize = 26.sp, color = Color(0xFFF2A93B), fontWeight = FontWeight.Bold)
+                            Text("|", fontSize = 22.sp, color = Color(0xFF7A5A2E), fontWeight = FontWeight.Bold)
+                            Row {
+                                (0..2).filter { (node.left shr it) and 1 == 0 }.forEach { Image(art[it], NAMES[it], Modifier.size(22.dp)) }
+                                if (node.farmer == 1) Image(art[3], "Farmer", Modifier.size(22.dp))
+                            }
                         }
                     }
                 }
