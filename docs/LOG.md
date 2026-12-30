@@ -102,3 +102,15 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   Vector3(0, 0.98, Z+0.05) to Vector3(0, 1.30, Z+0.30), now clear of the board in both the win and dead-end
   states. Verified on the emulator with debug.ctf.autoplay solve (7-trip diagram with arrows, "Play again"
   visible) and wrong (dead-end message, "Play again" visible, no clipping).
+
+- 2026-12-30: Every interactive problem (3.4, 4.4, 7.3-23.1) is now a 3D board with moving pieces, like 5.1 and 6.3.
+  Each game has its own file in game/ (VariableBlocks, SpeedRoads, ChessSquares, TriangleDots, HandshakeRing, JugsPour,
+  SquareChips, RemainderBeads, CarpetLayers, PocketMoney, TeamCourts, LochNess, LinesRegions, CubeNets, UnitChain,
+  Coordinates, Collector, Sprinkler, FamilySim) and draws on Puzzle(scene = ..., benchHeight = 150): the board fills the
+  wooden frame and a slim control strip stays at its foot. Shared helpers in game/Board.kt (bBox/bBall/bDisc/bRod, span,
+  Panel/Pill/TapArea, Autoplay). Stages1.kt, Stages2.kt and Stages3.kt are removed.
+- tweenTo (Feedback.kt) keeps a ticket per entity, so a newer move stops an older one still running (fixed riders
+  jumping in 16.4).
+- Back from a menu card returns to the menu; from "Play this puzzle" it returns to the problem list (Screen.Game returnTo).
+- Verified on the emulator with debug.ctf.autoplay solve for every chapter (screenshots read one by one). Not verified:
+  real hand/controller taps on a headset, haptics, sound.

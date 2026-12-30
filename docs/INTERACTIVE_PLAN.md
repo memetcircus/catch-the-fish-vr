@@ -3,6 +3,9 @@
 One playable problem per technique. Chapter 1 stays an intro card.
 Order of work: one chapter at a time, each confirmed by Akif in the emulator before the next.
 
+Status 2026-12-30: all chapters below are built as 3D boards (one file per game in game/, see docs/LOG.md).
+Moves are taps on board pieces (drag was replaced by tap targets for 21.1 and 22.4). Awaiting Akif's final check.
+
 | Ch | Technique | Problem | What the player does | Template |
 |----|-----------|---------|----------------------|----------|
 | 2 | Guess and Test | 2.1 triangle chips | DONE | drag |

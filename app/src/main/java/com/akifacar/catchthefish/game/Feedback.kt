@@ -127,11 +127,16 @@ suspend fun confetti(parent: Entity, origin: Vector3, count: Int = 90, seconds: 
     ps.forEach { it.e.removeFromParent() }
 }
 
+/** Latest tween ticket per entity, so a new move on an entity stops any older, still-running one. */
+private val tweenTickets = java.util.WeakHashMap<Entity, Int>()
+
 /** Ease-out move from the entity's current position to [to]. */
 suspend fun tweenTo(e: Entity, to: Vector3, ms: Int = 260) {
+    val ticket = synchronized(tweenTickets) { ((tweenTickets[e] ?: 0) + 1).also { tweenTickets[e] = it } }
     val from = e.tf()?.position ?: return
     val frames = maxOf(1, ms / 16)
     for (i in 1..frames) {
+        if (synchronized(tweenTickets) { tweenTickets[e] } != ticket) return
         val t = i / frames.toFloat()
         val k = 1f - (1f - t) * (1f - t) * (1f - t)
         e.tf()?.setPosition(Vector3(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, from.z + (to.z - from.z) * k))
