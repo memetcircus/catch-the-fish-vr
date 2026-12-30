@@ -22,37 +22,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Chapter 4, problem 4.4: find the speed where both trips cover the same distance. */
-@Composable
-fun SpeedEquationStage(onMenu: (() -> Unit)? = null) {
-    var v by remember { mutableStateOf(40) }
-    var moves by remember { mutableStateOf(0) }
-    fun set(x: Int) { v = x.coerceIn(30, 70); moves++ }
-    val d1 = 5.0 * v
-    val d2 = (v + 2) * 4.8
-    val diff = d2 - d1
-    val solved = kotlin.math.abs(diff) < 1e-6
-    Puzzle(
-        "4.4", "York to Starwood",
-        "Ali drives for 5 hours at constant speed. At 2 km/h faster he arrives 12 minutes (0.2 h) earlier. How far is it?",
-        "Solve an Equation", "Both trips are the same road. Slide the speed until the two distances match.",
-        status = if (solved) "Match! 5 x $v = ${v + 2} x 4.8 = ${d1.toInt()} km." else if (diff > 0) "The faster trip would be longer. Try a higher speed." else "The faster trip would be shorter. Try a lower speed.",
-        solved = solved, tries = moves, hint = if (moves >= 6 && !solved) "Write 5v = (v + 2) x 4.8 and solve for v." else null,
-        onReset = { v = 40; moves = 0 }, onMenu = onMenu,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Btn("-5") { set(v - 5) }; Btn("-1") { set(v - 1) }
-            T("Speed: $v km/h", 40, KINK, true)
-            Btn("+1") { set(v + 1) }; Btn("+5") { set(v + 5) }
-        }
-        Gap(24)
-        T("Trip 1:  5 h  x  $v  =  ${"%.1f".format(d1)} km", 36)
-        T("Trip 2:  4.8 h  x  ${v + 2}  =  ${"%.1f".format(d2)} km", 36)
-        Gap(12)
-        T("Difference: ${"%.1f".format(diff)} km", 40, if (solved) KGREEN else KRED, true)
-    }
-}
-
 /** Chapter 7, problem 7.3: squares on a chessboard, counted in a table. */
 @Composable
 fun SquaresListStage(onMenu: (() -> Unit)? = null) {
