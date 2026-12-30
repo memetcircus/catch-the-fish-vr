@@ -68,7 +68,10 @@ internal fun Gap(h: Int = 12) = Spacer(Modifier.height(h.dp))
 fun Puzzle(
     id: String, subtitle: String, condition: String, technique: String, tip: String,
     status: String, solved: Boolean, failed: Boolean = false, tries: Int = 0, hint: String? = null,
-    onReset: () -> Unit, onMenu: (() -> Unit)?, bench: @Composable ColumnScope.() -> Unit,
+    onReset: () -> Unit, onMenu: (() -> Unit)?,
+    /** 3D pieces placed on the board. When set, the bench panel shrinks to a control strip of [benchHeight] dp at the board's foot. */
+    scene: List<Entity> = emptyList(), benchHeight: Int = 700,
+    bench: @Composable ColumnScope.() -> Unit,
 ) {
     val root = remember { Entity() }
     val decor = remember {
@@ -79,16 +82,18 @@ fun Puzzle(
         }
         listOf(board, sun)
     }
-    val benchE = remember { Entity().apply { at(Vector3(0f, 1.52f, KZ + 0.02f)) } }
+    // Panels map about 1 dp to 1 mm here, so a short strip sits just above the board's bottom edge (y = 1.05).
+    val benchY = if (benchHeight >= 700) 1.52f else 1.06f + benchHeight / 2000f
+    val benchE = remember { Entity().apply { at(Vector3(0f, benchY, KZ + 0.02f)) } }
     val statusE = remember { Entity().apply { at(Vector3(0f, 2.05f, KZ)) } }
     val cardL = remember { Entity().apply { at(Vector3(-0.82f, 1.55f, KZ + 0.05f)) } }
     val cardR = remember { Entity().apply { at(Vector3(0.82f, 1.55f, KZ + 0.05f)) } }
     val menuE = remember { Entity().apply { at(Vector3(-0.82f, 2.05f, KZ + 0.05f)) } }
     val resetE = remember { Entity().apply { at(Vector3(0f, 1.0f, KZ + 0.03f)) } }
 
-    benchE.components.set(attachmentPanelComponent(size = panelSize(1000.dp, 700.dp)) {
+    benchE.components.set(attachmentPanelComponent(size = panelSize(1000.dp, benchHeight.dp)) {
         Column(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(30.dp)).background(Color(0xF0F6F1E6)).padding(20.dp),
+            Modifier.fillMaxSize().clip(RoundedCornerShape(30.dp)).background(Color(0xF0F6F1E6)).padding(if (benchHeight >= 700) 20.dp else 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) { bench() }
     })
@@ -131,6 +136,7 @@ fun Puzzle(
 
     SpatialView { content, _ ->
         decor.forEach { root.addChild(it) }
+        scene.forEach { root.addChild(it) }
         listOf(benchE, statusE, cardL, cardR, resetE).forEach { root.addChild(it) }
         if (onMenu != null) root.addChild(menuE)
         content.addEntity(root)

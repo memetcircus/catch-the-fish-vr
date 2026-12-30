@@ -22,42 +22,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** Chapter 3, problem 3.4: the "think of a number" trick, explained with a variable. */
-@Composable
-fun VariableStage(onMenu: (() -> Unit)? = null) {
-    var n by remember { mutableStateOf(5) }
-    val seen = remember { mutableStateListOf(5) }
-    var done by remember { mutableStateOf(false) }
-    var wrong by remember { mutableStateOf(0) }
-    fun set(v: Int) { n = v.coerceIn(1, 20); if (n !in seen) seen.add(n) }
-    val step1 = n + 20; val step2 = step1 * 3; val step3 = step2 + 300; val step4 = step3 / 3
-    Puzzle(
-        "3.4", "Think of a number",
-        "Pick a number. Add 20. Times 3. Add 300. Divide by 3. Compare with your number. Always 120. Why?",
-        "Use a Variable", "Try a few numbers first. When the result never changes, let n stand for any number.",
-        status = if (done) "Yes! n cancels: (3n + 360) / 3 = n + 120, so the gap is always 120." else if (seen.size < 3) "Try 3 different numbers (${seen.size}/3)" else "Why is it always 120?",
-        solved = done, tries = seen.size + wrong, hint = if (wrong >= 1) "Write your number as n and follow the steps with n." else null,
-        onReset = { n = 5; seen.clear(); seen.add(5); done = false; wrong = 0 }, onMenu = onMenu,
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Btn("-") { set(n - 1) }; T("Your number: $n", 40, KINK, true); Btn("+") { set(n + 1) }
-        }
-        Gap(14)
-        T("$n  +20  =  $step1", 34); T("$step1  x3  =  $step2", 34); T("$step2  +300  =  $step3", 34); T("$step3  /3  =  $step4", 34)
-        T("$step4 - $n  =  ${step4 - n}", 40, KGREEN, true)
-        Gap(16)
-        if (seen.size >= 3 && !done) {
-            T("Why does it never change?", 32, KINK, true)
-            Gap(8)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Btn("Lucky coincidence") { wrong++ }
-                Btn("n cancels out", KGREEN) { done = true }
-                Btn("Only small numbers") { wrong++ }
-            }
-        }
-    }
-}
-
 /** Chapter 4, problem 4.4: find the speed where both trips cover the same distance. */
 @Composable
 fun SpeedEquationStage(onMenu: (() -> Unit)? = null) {
