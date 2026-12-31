@@ -94,12 +94,12 @@ fun HowToSolveStage(onBack: () -> Unit, onPlay: (String) -> Unit) {
         1 -> CycleStation(1 in done, { finish(1) }, toPond, next(1))
         2 -> {
             val s = CH1_SECTIONS[1]
-            val v = videoScreen("watchmaker", 1.9f, 1.07f, Vector3(0f, 1.55f, -2.4f))
+            val v = videoScreen("watchmaker", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
             UnderstandStation(2, s.title, s.banner, v, S2_PAGES, "music_jazz", UNDERSTAND, 2 in done, { finish(2) }, toPond, next(2), onPlay)
         }
         3 -> {
             val s = CH1_SECTIONS[2]
-            val pic = remember { framedPicture("piano_underwater.jpg", 0.8f, 1.2f, Vector3(0f, 1.65f, -2.4f)) }
+            val pic = remember { framedPicture("piano_underwater.jpg", 0.56f, 0.84f, Vector3(0f, BACK_Y, BACK_Z)) }
             UnderstandStation(3, s.title, s.banner, pic, S3_PAGES, "music_piano", EXERCISES, 3 in done, { finish(3) }, toPond, next(3), onPlay)
         }
         4 -> TechniqueStation(4 in done, { finish(4) }, toPond, next(4))
@@ -142,9 +142,9 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     val pads = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.01f, 0.085f), padM).apply { bPut(Vector3(padX[i], POND_Y + 0.01f, padZ[i])) } } }
     val padDone = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.012f, 0.03f), padDoneM).apply { bPut(HIDDEN) } } }
     val labels = remember { padX.indices.map { i -> at(padX[i], POND_Y + 0.24f, padZ[i], pitch = -35f) } }
-    val titleE = remember { at(0f, 2.10f, -1.95f) }
-    val cover = remember { framedPicture("curiosity.jpg", 1.2f, 0.88f, Vector3(0f, 1.42f, -2.6f)) }
-    val banner = remember { imagePlane("koi_header0.jpg", 3.0f, 3.0f * 150f / 1600f).apply { bPut(Vector3(0f, 2.45f, -2.55f)) } }
+    val titleE = remember { at(0f, 1.98f, -2.06f) }
+    val quoteE = remember { at(0f, 1.00f, -2.04f) }
+    val cover = remember { framedPicture("curiosity.jpg", 1.1f, 0.80f, Vector3(0f, 1.52f, -2.1f)) }
     val backE = remember { at(-0.85f, 1.70f, -1.45f, yaw = 25f) }
     val musicE = remember { at(0.85f, 1.70f, -1.45f, yaw = -25f) }
     val school = remember { koiSchool(ctx) }
@@ -157,12 +157,11 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
         while (true) { pads.forEachIndexed { i, e -> e.bPut(Vector3(padX[i], POND_Y + 0.01f + 0.006f * sin(t * 1.3f + i), padZ[i])) }; t += 0.05f; delay(50) }
     }
 
-    titleE.Panel(1000, 300) {
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(36.dp)).background(Color(0xE01B2A44)).padding(26.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Chapter 1", fontSize = 26.sp, color = Color(0xFFF2D9A6), fontWeight = FontWeight.Bold)
-            Text("How to Solve a Problem?", fontSize = 54.sp, color = Color.White, fontWeight = FontWeight.Bold)
-            Text(CH1_QUOTE, fontSize = 20.sp, color = Color(0xFFE8E2D4), textAlign = TextAlign.Center, lineHeight = 27.sp)
-            Text("[Pol04;p.5]", fontSize = 16.sp, color = Color(0xFFB9B2A0))
+    titleE.Plaque("1", "Chapter 1  -  How to Solve a Problem?")
+    quoteE.Panel(1000, 190) {
+        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(Color(0xD9F6F1E6)).padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(CH1_QUOTE, fontSize = 26.sp, color = INK, textAlign = TextAlign.Center, lineHeight = 33.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            Text("Polya [Pol04;p.5]", fontSize = 20.sp, color = BROWN)
         }
     }
     labels.forEachIndexed { i, e ->
@@ -186,7 +185,7 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     }
 
     SpatialView { content, _ ->
-        listOf(light, pond, cover, banner, titleE, backE, musicE).forEach { root.addChild(it) }
+        listOf(light, pond, cover, titleE, quoteE, backE, musicE).forEach { root.addChild(it) }
         (rim + pads + padDone + labels).forEach { root.addChild(it) }
         school.forEach { root.addChild(it.root) }
         content.addEntity(root)
@@ -261,8 +260,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val blocks = remember { slotX.map { x -> bBox(0.22f, 0.05f, 0.09f, blockM, 0.012f).apply { bPut(Vector3(x, TABLE_Y + 0.025f, TABLE_Z + 0.20f)) } } }
     val blockTags = remember { slotX.map { x -> at(x, TABLE_Y + 0.09f, TABLE_Z + 0.22f, pitch = -35f) } }
     val notebookE = remember { at(0f, TABLE_Y + 0.26f, TABLE_Z - 0.10f, pitch = -28f) }
-    val polya = remember { framedPicture("polya.jpg", 0.20f, 0.19f, Vector3(-0.44f, TABLE_Y + 0.14f, TABLE_Z - 0.22f), yaw = 18f, border = 0.02f) }
-    val backdrop = remember { framedPicture("maze_garden.jpg", 2.2f, 0.825f, Vector3(0f, 1.62f, -2.4f)) }
+    val backdrop = remember { framedPicture("maze_garden.jpg", 1.9f, 0.71f, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun tapBlock(slot: Int) {
         if (phase != 0) return
@@ -298,7 +296,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
 
     Station(
         1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
-        scene = blocks + blockTags + listOf(notebookE, polya),
+        scene = blocks + blockTags + listOf(notebookE),
     ) {
         BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 22, BROWN, true)
         BT(if (phase < 2) "Problem Solving Process" else "Problem Solving-Technique Shifting", 30, INK, true)
@@ -330,7 +328,7 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     val tokenTags = remember { xs.map { x -> at(x, TABLE_Y + 0.10f, TABLE_Z + 0.19f, pitch = -35f) } }
     val cardE = remember { at(0f, TABLE_Y + 0.24f, TABLE_Z - 0.12f, pitch = -25f) }
     val planes = remember { framedPicture("paper_planes.jpg", 0.34f, 0.34f, Vector3(0.44f, TABLE_Y + 0.22f, TABLE_Z - 0.24f), yaw = -15f, border = 0.02f) }
-    val backdrop = remember { framedPicture("picnic.jpg", 1.9f, 1.03f, Vector3(0f, 1.56f, -2.4f)) }
+    val backdrop = remember { framedPicture("picnic.jpg", 1.54f, 0.84f, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun pick(i: Int) {
         if (answered) return
@@ -387,7 +385,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val lever = remember { bBox(0.012f, 0.08f, 0.012f, pbr(0.9f, 0.75f, 0.2f, 0.4f), 0.003f).apply { bPut(Vector3(cx + 0.02f, TABLE_Y + 0.04f, cz + r + 0.06f)) } }
     val pyramid = videoScreen("pyramids", 0.40f, 0.225f, Vector3(0.36f, TABLE_Y + 0.22f, TABLE_Z - 0.22f), yaw = -12f)
     val pyramidTag = remember { at(0.36f, TABLE_Y + 0.07f, TABLE_Z - 0.20f, pitch = -15f) }
-    val backdrop = videoScreen("railroad", 1.9f, 1.07f, Vector3(0f, 1.55f, -2.4f))
+    val backdrop = videoScreen("railroad", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
 
     LaunchedEffect(Unit) {
         // the train runs clockwise (angle falls); at the front of the loop (90 degrees) it can leave along the straight line
@@ -450,7 +448,7 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     val wilT = remember { stack(silver, 0.026f) }; val wilF = remember { stack(copper, 0.02f) }
     val nameE = remember { listOf(at(-0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f), at(0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f)) }
     val rockets = remember { listOf("rocket1.jpg", "rocket2.jpg", "rocket3.jpg", "rocket4.jpg").mapIndexed { i, f -> framedPicture(f, 0.15f, 0.18f, Vector3(-0.42f + i * 0.28f, TABLE_Y + 0.22f, TABLE_Z - 0.27f), border = 0.015f) } }
-    val backdrop = videoScreen("detective", 1.9f, 1.07f, Vector3(0f, 1.55f, -2.4f))
+    val backdrop = videoScreen("detective", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
 
     fun place(list: List<Entity>, n: Double, x: Float) = list.forEachIndexed { i, e -> e.bPut(if (i < n.toInt().coerceAtLeast(0)) Vector3(x, TABLE_Y + 0.004f + i * 0.0125f, TABLE_Z + 0.08f) else HIDDEN) }
     LaunchedEffect(t) {

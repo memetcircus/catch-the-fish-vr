@@ -181,6 +181,16 @@ internal fun stationLight() = Entity().apply {
     components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(-40f, 25f, 0f))
 }
 
+/** The section's picture or video stands right behind the table, centred at [BACK_Y]. */
+internal const val BACK_Z = -1.95f
+internal const val BACK_Y = 1.70f
+
+/** Side panels on an arc of 1.3 m around the player, 32 degrees left and right, at eye height. */
+internal const val SIDE_YAW = 32f
+internal const val SIDE_X = 0.69f      // 1.30 * sin 32
+internal const val SIDE_Z = -1.10f     // -1.30 * cos 32
+internal const val SIDE_Y = 1.50f
+
 /** The wooden activity table in front of the player (top surface at [TABLE_Y]). */
 internal const val TABLE_Y = 0.95f
 internal const val TABLE_Z = -1.05f
@@ -251,22 +261,18 @@ internal fun Station(
     val root = remember { Entity() }
     val light = remember { stationLight() }
     val tableE = remember { table() }
-    val bannerE = remember { imagePlane(banner, 3.0f, 3.0f * 218f / 1600f).apply { bPut(Vector3(0f, 2.42f, -2.45f)) } }
-    val titleE = remember { at(-0.55f, 2.42f, -2.43f) }
-    val pageE = remember { at(-0.74f, 1.40f, -1.16f, yaw = 30f) }
-    val ctrlE = remember { at(0.74f, 1.40f, -1.16f, yaw = -30f) }
+    // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
+    // the player at eye height.
+    val titleE = remember { at(0f, BACK_Y + 0.47f, BACK_Z + 0.04f) }
+    val pageE = remember { at(-SIDE_X, SIDE_Y, SIDE_Z, yaw = SIDE_YAW) }
+    val ctrlE = remember { at(SIDE_X, SIDE_Y, SIDE_Z, yaw = -SIDE_YAW) }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
-    titleE.Panel(1600, 200) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 30.dp), verticalArrangement = Arrangement.Center) {
-            Text("Section $number", fontSize = 40.sp, color = Color.White, fontWeight = FontWeight.Bold)
-            Text(title, fontSize = (if (title.length > 26) 70 else 92).sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
-        }
-    }
-    pageE.Panel(580, 680) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
-    ctrlE.Panel(580, controlsHeight) { Paper(controls) }
+    titleE.Plaque("$number", title, number)
+    pageE.Panel(540, 680) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
+    ctrlE.Panel(540, controlsHeight) { Paper(controls) }
     navE.Panel(760, 96) {
         Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             BBtn("Pond", SKY) { onPond() }
@@ -279,7 +285,7 @@ internal fun Station(
     com.pico.spatial.ui.foundation.content.SpatialView { content, _ ->
         root.addChild(light)
         tableE.forEach { root.addChild(it) }
-        listOf(bannerE, titleE, backdrop, pageE, ctrlE, navE).forEach { root.addChild(it) }
+        listOf(titleE, backdrop, pageE, ctrlE, navE).forEach { root.addChild(it) }
         scene.forEach { root.addChild(it) }
         content.addEntity(root)
         Log.i(TAG, "station $number ready")
@@ -293,4 +299,25 @@ internal fun Entity.Tag(text: String, w: Int, h: Int, bg: Color, fg: Color = Col
         Modifier.fillMaxSize().clip(RoundedCornerShape((h / 2).dp)).background(bg).let { if (onTap != null) it.clickable { onTap() } else it },
         contentAlignment = Alignment.Center,
     ) { if (text.isNotEmpty()) BT(text, size, fg, true) }
+}
+
+/**
+ * A small wooden name plaque (like a museum label) that sits on a picture frame: a round [badge], the [title], and
+ * six progress dots when [section] is 1-6 (0 = none).
+ */
+@Composable
+internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Panel(920, 104) {
+    Row(
+        Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(0xF2654A26)).padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0xFFF2A93B)), contentAlignment = Alignment.Center) {
+            Text(badge, fontSize = 34.sp, color = INK, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(title, fontSize = 38.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+        if (section > 0) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            (1..6).forEach { i -> Box(Modifier.size(16.dp).clip(CircleShape).background(when { i == section -> Color(0xFFF2A93B); i < section -> Color(0xFFD9CBB0); else -> Color(0x55FFFFFF) })) }
+        }
+    }
 }
