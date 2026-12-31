@@ -86,12 +86,12 @@ internal val PEN = Color(0xFF1F5FA8)     // the blue "handwriting" of the book's
 internal val OKG = Color(0xFF2F8F4E)
 internal val BADR = Color(0xFFB3402A)
 
-/** Section music and one-shot sounds from the book (AAC in assets/book1). Honours the menu's Music switch. */
+/** Section music and one-shot sounds from the book (AAC in assets/book1), played once like in the book (not looped). Honours the menu's Music switch. */
 internal object BookMusic {
     private var player: MediaPlayer? = null
     private var current: String? = null
 
-    fun play(ctx: Context, name: String, loop: Boolean = true, volume: Float = 0.45f) {
+    fun play(ctx: Context, name: String, loop: Boolean = false, volume: Float = 0.45f) {
         if (current == name && player != null) return
         stop()
         current = name
