@@ -124,3 +124,9 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - 2026-12-31: The sphere-built koi looked like balloons, so they are replaced by the CC0 "Koi Fish" GLB from the Mint free library
   (assets/models/koi.glb, 18,828 triangles, 1.6 MB, credited in CREDITS.md). Four koi, 0.40-0.55 m long; the static mesh
   turns along its path and sways. Loading takes about 0.2 s per koi on the emulator (logcat tag CTF_KOI).
+- 2026-12-31: Koi now swim with a real fish motion. The static Mint mesh is replaced by Mint's animated "Koi Fish"
+  (assets/models/koi-animated.glb, CC0, skinned Body/Head/Tail1-Tail4, clips Idle, Swim, SwimFast, TurnLeft,
+  TurnRight, Attack, Hit, Die). Each koi plays the looping Swim clip (0.77 s) at its own rate, 0.8x to 1.2x, through
+  Entity.getAnimationResources() and playAnimation(clip.repeat(...)); logcat showed playing=true with the clip time
+  advancing, and cropped frames show the tail and body bending. vinish.dev's "Koi Carp" (CC BY 4.0) was tried and
+  dropped: it animates, but looks like a salmon. If no clip plays, the code wags Tail1 and Tail2 itself.

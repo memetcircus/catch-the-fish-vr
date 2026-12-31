@@ -4,4 +4,4 @@ Wolf, goat, cabbage, farmer and boat pictures (app/src/main/assets/art) are from
 
 Wolf, goat, farmer and boat 3D models (app/src/main/assets/models) are from Quaternius (https://quaternius.com), licensed CC0.
 Cabbage 3D model (app/src/main/assets/models/cabbage.glb) is from Mint (https://mint.photos / sketchfab), licensed CC0.
-Koi 3D model (app/src/main/assets/models/koi.glb) is "Koi Fish" from the Mint free library (https://mint.gg/free-3d-models/koi-fish), licensed CC0 1.0.
+Koi 3D model (app/src/main/assets/models/koi-animated.glb) is the animated "Koi Fish" from the Mint free library (https://mint.gg/free-3d-models/koi-fish), licensed CC0 1.0.
