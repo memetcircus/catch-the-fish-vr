@@ -96,7 +96,12 @@ internal object BookMusic {
         stop()
         current = name
         if (!Ambient.on) return
-        player = open(ctx, name)?.apply { isLooping = loop; setVolume(volume, volume); start() }
+        player = open(ctx, name)?.apply {
+            isLooping = loop; setVolume(volume, volume)
+            // when the piece ends, free it so the same section can play it again on the next visit
+            if (!loop) setOnCompletionListener { mp -> if (player === mp) { player = null; current = null }; mp.release() }
+            start()
+        }
         Log.i(TAG, "music $name ${if (player != null) "playing" else "failed"}")
     }
 
