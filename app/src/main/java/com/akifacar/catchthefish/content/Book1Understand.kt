@@ -163,7 +163,7 @@ internal fun UnderstandStation(
                     Modifier.height(56.dp).clip(RoundedCornerShape(28.dp)).background(if (i == which) SKY else if (ok) OKG else Color(0xFFD9D2C2))
                         .clickable { which = i }.padding(horizontal = 16.dp),
                     contentAlignment = androidx.compose.ui.Alignment.Center,
-                ) { BT(if (ok) "${q.id} ok" else q.id, 22, if (i == which || ok) Color.White else INK, true) }
+                ) { BT(if (ok) "${q.id} ok" else q.id, 24, if (i == which || ok) Color.White else INK, true) }
             }
         }
         when (step) {
@@ -173,7 +173,7 @@ internal fun UnderstandStation(
                     p.phrases.forEachIndexed { i, ph ->
                         val off = i in struck
                         Text(
-                            ph.text, fontSize = 23.sp, lineHeight = 29.sp,
+                            ph.text, fontSize = 25.sp, lineHeight = 29.sp,
                             color = if (off) Color(0xFF8E887C) else INK,
                             textDecoration = if (off) TextDecoration.LineThrough else TextDecoration.None,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (off) Color(0xFFE9E3D6) else Color(0xFFF3EEE2))
@@ -181,7 +181,7 @@ internal fun UnderstandStation(
                         )
                     }
                 }
-                if (strikeNote.isNotEmpty()) BT(strikeNote, 23, BADR, true)
+                if (strikeNote.isNotEmpty()) BT(strikeNote, 25, BADR, true)
                 BBtn("Check", OKG) { checkStrike() }
             }
             1 -> {
@@ -192,9 +192,9 @@ internal fun UnderstandStation(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (picked == c) Color(0xFFFFE3A8) else Color.White)
                             .border(3.dp, if (picked == c) Color(0xFFF2A93B) else Color(0xFFE0D8C8), RoundedCornerShape(16.dp))
                             .clickable { picked = c; Sfx.snap() }.padding(14.dp),
-                    ) { BT(p.cards[c].text, 23, INK, true) }
+                    ) { BT(p.cards[c].text, 25, INK, true) }
                 }
-                BT(sortNote, 22, BROWN)
+                BT(sortNote, 24, BROWN)
             }
             2 -> {
                 BT("Problem 1.3  -  3. Take one marble", 24, BROWN, true)

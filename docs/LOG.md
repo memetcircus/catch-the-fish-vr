@@ -158,3 +158,7 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   - Layout fix 3 (Dec 31): symmetric stations. Two equal panels (620 x 700 dp scaled 1.25) stand mirrored at
     x -0.34 (book page) and x +0.34 (question) on the back of the table, bottoms just above the pieces; the theme
     picture is centred above them. Section 1's notebook widget is drawn inside the question panel (scaled 0.63).
+  - Legibility pass (Dec 31): rule "text at least about 1 degree tall" (font >= 24 sp x distance / panel scale,
+    documented in Book1Kit). Station panels scale 1.4 (centre y 1.48, just below eye height, clear of the table
+    pieces), body text 25 sp, plaque and nav bars scaled 1.25. Hub: picture as wide as the pond (1.65 x 1.2 m) with
+    the title text scaled 1.5; Back and Music moved from loose tags above the picture into one bar on the near rim.

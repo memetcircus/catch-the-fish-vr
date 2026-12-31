@@ -192,17 +192,24 @@ internal fun stationLight() = Entity().apply {
  * scales the book sizes the stations pass in), so the book page and the question stay the biggest things in view.
  */
 internal const val BACK_Z = -1.40f
-internal const val BACK_Y = 1.97f
-internal const val BACK_K = 0.45f
+internal const val BACK_Y = 2.06f
+internal const val BACK_K = 0.38f
 
 /**
  * Two equal panels stand side by side on the back of the table, mirrored about the middle: the book page on the
  * left, the question on the right. Panels are about 0.71 mm per dp and clip above about 720 dp, so both are drawn at
  * 620 x 700 dp and scaled by [PANEL_K] (0.55 x 0.62 m each), with their bottom edge just above the table pieces.
  */
-internal const val PANEL_K = 1.25f
-internal const val PANEL_HALF_GAP = 0.34f
-internal const val PANEL_Y = 1.32f   // TABLE_Y + 0.06 + half the scaled height
+internal const val PANEL_K = 1.4f
+internal const val PANEL_HALF_GAP = 0.375f
+internal const val PANEL_Y = 1.48f   // centre just below eye height; the bottom edge clears the table pieces
+
+/**
+ * Legibility rule for every chapter 1 screen: text must be at least about 1 degree tall where the player stands,
+ * so a font needs at least 24 sp x distance (m) / panel scale. The station panels (scale 1.4, about 1.3 m away)
+ * keep body text at 23 sp or more; the plaque and the navigation bars are scaled by [NAV_K].
+ */
+internal const val NAV_K = 1.25f
 
 /** The wooden activity table in front of the player (top surface at [TABLE_Y]). */
 internal const val TABLE_Y = 0.95f
@@ -278,10 +285,10 @@ internal fun Station(
     val tableE = remember { table() }
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
-    val titleE = remember { at(0f, BACK_Y + 0.24f, BACK_Z + 0.03f) }
+    val titleE = remember { at(0f, BACK_Y + 0.23f, BACK_Z + 0.03f).apply { bScale(NAV_K) } }
     val pageE = remember { at(-sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val ctrlE = remember { at(sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
-    val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
+    val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f).apply { bScale(NAV_K) } }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 

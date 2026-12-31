@@ -125,7 +125,7 @@ private fun debugStation(ctx: Context): Int {
 private const val POND_Y = 0.62f
 private const val POND_Z = -1.15f
 private const val COVER_Z = POND_Z - 0.50f
-private const val COVER_Y = POND_Y + 0.50f
+private const val COVER_Y = POND_Y + 0.66f
 
 @Composable
 private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) {
@@ -148,12 +148,13 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     val padZ = listOf(-1.02f, -0.92f, -0.86f, -0.86f, -0.92f, -1.02f)
     val pads = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.01f, 0.085f), padM).apply { bPut(Vector3(padX[i], POND_Y + 0.01f, padZ[i])) } } }
     val padDone = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.012f, 0.03f), padDoneM).apply { bPut(HIDDEN) } } }
-    val labels = remember { padX.indices.map { i -> at(padX[i], POND_Y + 0.24f, padZ[i], pitch = -35f) } }
+    val labels = remember { padX.indices.map { i -> at(padX[i], POND_Y + 0.24f, padZ[i], pitch = -35f).apply { bScale(1.1f) } } }
     // The picture stands right on the pond's far rim, so the water and the picture read as one piece.
-    val titleE = remember { at(-0.29f, COVER_Y, COVER_Z + 0.015f) }
-    val cover = remember { framedPicture("curiosity.jpg", 1.1f, 0.80f, Vector3(0f, COVER_Y, COVER_Z)) }
-    val backE = remember { at(-0.70f, COVER_Y + 0.47f, COVER_Z + 0.03f) }
-    val musicE = remember { at(0.70f, COVER_Y + 0.47f, COVER_Z + 0.03f) }
+    // Sized by the legibility rule in Book1Kit (text at least 1 degree tall): the picture is as wide as the pond.
+    val titleE = remember { at(-0.42f, COVER_Y, COVER_Z + 0.015f).apply { bScale(1.5f) } }
+    val cover = remember { framedPicture("curiosity.jpg", 1.65f, 1.2f, Vector3(0f, COVER_Y, COVER_Z)) }
+    // Back and Music sit together on one bar at the pond's near rim, like the bar at the front of every station.
+    val navE = remember { at(0f, POND_Y + 0.06f, POND_Z + 0.64f, pitch = -50f).apply { bScale(NAV_K) } }
     val school = remember { koiSchool(ctx) }
     KoiSwim(school)
     LaunchedEffect(Unit) { BookMusic.play(ctx, "music_curiosity") }
@@ -165,13 +166,13 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     }
 
     // Like the book's chapter opener: the title and Polya's words sit on the empty dark left half of the picture.
-    titleE.Panel(470, 700) {
+    titleE.Panel(520, 700) {
         Column(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalArrangement = Arrangement.Center) {
             Text("Chapter 1", fontSize = 30.sp, color = Color(0xFFF2D9A6), fontWeight = FontWeight.Bold)
             Text("How to Solve a Problem?", fontSize = 52.sp, color = Color.White, fontWeight = FontWeight.Bold, lineHeight = 58.sp)
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 18.dp))
-            Text(CH1_QUOTE, fontSize = 21.sp, color = Color(0xFFE8E2D4), lineHeight = 29.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-            Text("[Pol04;p.5]", fontSize = 17.sp, color = Color(0xFFB9B2A0))
+            Text(CH1_QUOTE, fontSize = 27.sp, color = Color(0xFFE8E2D4), lineHeight = 35.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            Text("[Pol04;p.5]", fontSize = 21.sp, color = Color(0xFFB9B2A0))
         }
     }
     labels.forEachIndexed { i, e ->
@@ -184,18 +185,24 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
                 Text("${s.number}", fontSize = 40.sp, color = Color.White, fontWeight = FontWeight.Bold)
-                Text(s.title, fontSize = 17.sp, color = Color.White, textAlign = TextAlign.Center, lineHeight = 20.sp, maxLines = 3)
+                Text(s.title, fontSize = 21.sp, color = Color.White, textAlign = TextAlign.Center, lineHeight = 24.sp, maxLines = 3)
             }
         }
     }
-    backE.Tag("Back", 240, 84, Color(0xF07A5A2E), size = 32) { onBack() }
-    musicE.Tag(if (Ambient.on) "Music: On" else "Music: Off", 280, 84, Color(0xF07A5A2E), size = 30) {
-        Ambient.toggle(); Ambient.stop()
-        if (Ambient.on) BookMusic.play(ctx, "music_curiosity") else BookMusic.stop()
+    var musicOn by remember { mutableStateOf(Ambient.on) }
+    navE.Panel(760, 96) {
+        Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            BBtn("Back", SKY) { onBack() }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.Center) { BT("Tap a lily pad", 24, Color.White, true) }
+            BBtn(if (musicOn) "Music: On" else "Music: Off", BROWN) {
+                Ambient.toggle(); Ambient.stop(); musicOn = Ambient.on
+                if (Ambient.on) BookMusic.play(ctx, "music_curiosity") else BookMusic.stop()
+            }
+        }
     }
 
     SpatialView { content, _ ->
-        listOf(light, pond, cover, titleE, backE, musicE).forEach { root.addChild(it) }
+        listOf(light, pond, cover, titleE, navE).forEach { root.addChild(it) }
         (rim + pads + padDone + labels).forEach { root.addChild(it) }
         school.forEach { root.addChild(it.root) }
         content.addEntity(root)
@@ -308,7 +315,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
         1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
         scene = blocks + blockTags + listOf(notebookE),
     ) {
-        BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 22, BROWN, true)
+        BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 24, BROWN, true)
         BT(if (phase < 2) "Problem Solving Process" else "Problem Solving-Technique Shifting", 30, INK, true)
         BT(note, 23)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
