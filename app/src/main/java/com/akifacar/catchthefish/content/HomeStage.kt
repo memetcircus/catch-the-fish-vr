@@ -54,7 +54,7 @@ fun HomeStage() {
                 else -> Screen.Problems(t.chapter)
             }
         }
-        Screen.Intro -> IntroStage(onBack = { screen = Screen.Menu }, onPractice = { screen = Screen.Problems(1) })
+        Screen.Intro -> HowToSolveStage(onBack = { screen = Screen.Menu }, onPlay = { id -> screen = Screen.Game(id, returnTo = Screen.Intro) })
         is Screen.Problems -> ProblemsStage(s.chapter, onBack = { screen = Screen.Menu }, onPlay = { p -> screen = Screen.Game(p.id, returnTo = s) }, onVideo = { screen = Screen.Video(s.chapter) }, initialIndex = if (debugScreen.startsWith("ch")) debugSel else 0)
         is Screen.Video -> VideoStage(s.chapter, onBack = { screen = Screen.Problems(s.chapter) })
         is Screen.Game -> {

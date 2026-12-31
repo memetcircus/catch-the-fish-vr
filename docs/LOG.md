@@ -130,3 +130,21 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   Entity.getAnimationResources() and playAnimation(clip.repeat(...)); logcat showed playing=true with the clip time
   advancing, and cropped frames show the tail and body bending. vinish.dev's "Koi Carp" (CC BY 4.0) was tried and
   dropped: it animates, but looks like a salmon. If no clip plays, the code wags Tail1 and Tail2 itself.
+- 2026-12-31: Chapter 1 "How to Solve a Problem?" rebuilt as a VR place from the book's own content (replaces IntroStage).
+  Research (VR education UX, Meta / Android XR / PICO guidance) pointed to: stationary player, short text, content on a
+  table diorama, progressive reveal, audio feedback. Files: content/Book1Kit.kt (music, images, video screens, Station
+  frame), Book1Data.kt (book text per section, exercises), Book1Understand.kt (cross-out, Data/Unknown/Condition trays,
+  three boxes), Book1Stations.kt (pond hub and sections 1, 4, 5, 6).
+  - Pond hub: the book's koi-pond video plays on the water, six lily pads open the sections (done ones get a gold flower),
+    3D koi swim around, Polya's opening quote, music "Curiosity".
+  - Each section: koi banner, the section's photo or video in a frame, the book page on the left (paged, no scroll),
+    a wooden table with the activity, controls on the right, and the section's own music from the book.
+  - S1: Interactive 1.1 and 1.2 rebuilt as a notebook on the table: tap the four steps in order, arrows draw in,
+    "Correct result" / "start again"; then Guess and Test fails, choose another technique, Look for a Pattern works.
+  - S2: Problems 1.1-1.3: cross out the extra words (the book's Image 1.2), own words, sort cards into 3D trays, and for
+    1.3 draw a marble from one of three mislabeled boxes; 1.1 and 1.2 open their games (2.1, 6.3).
+  - S3: Exercises 1.4-1.8 with the same template. S4: pick a technique token for five problems.
+  - S5: a train circles a loop on the table until you switch tracks (the book's train metaphor), railroad video,
+    Movie 1.1 pyramids on a small screen, train horn. S6: look back on problem 1.5 with coin stacks, rocket gallery.
+  - Assets in assets/book1 (20 MB): images shrunk to 1600 px, videos re-encoded to 720p without sound, music as AAC.
+  - Debug: `debug.ctf.screen intro` + `debug.ctf.station 0-6`, autoplay `solve` per station.
