@@ -121,3 +121,6 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   Five 3D koi (content/KoiPond.kt, built from scaled spheres, no external art) swim loops through the room:
   under the shelves, above the title, high overhead and one wide loop behind the player. Body sway and tail wag.
   The koi images in the book export look like stock photos, so they are not used in the app.
+- 2026-12-31: The sphere-built koi looked like balloons, so they are replaced by the CC0 "Koi Fish" GLB from the Mint free library
+  (assets/models/koi.glb, 18,828 triangles, 1.6 MB, credited in CREDITS.md). Four koi, 0.40-0.55 m long; the static mesh
+  turns along its path and sways. Loading takes about 0.2 s per koi on the emulator (logcat tag CTF_KOI).

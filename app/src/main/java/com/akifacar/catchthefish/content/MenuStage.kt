@@ -59,7 +59,8 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
     }
 
     val decor = remember { wallEntities() }
-    val school = remember { koiSchool() }
+    val koiContext = androidx.compose.ui.platform.LocalContext.current
+    val school = remember { koiSchool(koiContext) }
     KoiSwim(school)
 
     val titleEntity = remember { Entity().apply { moveTo(Vector3(0f, 2.0f, WALL_Z)) } }
