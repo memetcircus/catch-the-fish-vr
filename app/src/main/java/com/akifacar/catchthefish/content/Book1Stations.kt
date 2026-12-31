@@ -294,7 +294,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     }
 
     notebookE.Panel(900, 620) { NotebookPage(nb) }
-    blockTags.forEachIndexed { slot, e -> e.Tag(STEPS[order[slot]], 240, 70, Color(0xE01B2A44), size = 21) { tapBlock(slot) } }
+    blockTags.forEachIndexed { slot, e -> e.Tag(STEPS[order[slot]], 250, 96, Color(0xE01B2A44), size = 22) { tapBlock(slot) } }
 
     Station(
         1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
@@ -350,7 +350,7 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
             BT(question.ownWords, 30, INK, true)
         }
     }
-    tokenTags.forEachIndexed { i, e -> e.Tag(question.options[i], 240, 70, if (answered && question.options[i] in question.good) Color(0xE02F8F4E) else Color(0xE01B2A44), size = 22) { pick(i) } }
+    tokenTags.forEachIndexed { i, e -> e.Tag(question.options[i], 250, 84, if (answered && question.options[i] in question.good) Color(0xE02F8F4E) else Color(0xE01B2A44), size = 22) { pick(i) } }
 
     Station(
         4, CH1_SECTIONS[3].title, CH1_SECTIONS[3].banner, backdrop, S4_PAGES, "music_forest", done, onPond, onNext,

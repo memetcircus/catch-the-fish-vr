@@ -12,7 +12,7 @@ import kotlin.math.sin
 
 /**
  * Calm background pad, synthesized in code (no audio files, no licensing questions).
- * Four soft chords of 8 s fade in and out, so the 32 s loop has no click at the seam.
+ * Four soft chords of 8 s fade in and out. It plays once per screen, not in a loop.
  */
 object Ambient {
     private const val RATE = 22050
@@ -61,7 +61,7 @@ object Ambient {
                     .setTransferMode(AudioTrack.MODE_STATIC)
                     .build()
                 t.write(data, 0, data.size)
-                t.setLoopPoints(0, data.size, -1)
+                // plays once (32 s) and stops; a pad that loops forever gets tiring
                 t.setVolume(0.35f)
                 synchronized(this) { if (on && track == null) { track = t; t.play() } else t.release() }
             } catch (_: Throwable) { }

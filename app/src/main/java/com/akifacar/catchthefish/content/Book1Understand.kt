@@ -180,7 +180,7 @@ internal fun UnderstandStation(
 
     Station(
         number, title, banner, backdrop, pages, music, done, onPond, onNext,
-        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW, phraseE),
+        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW, phraseE), controlsHeight = 660,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             problems.forEachIndexed { i, q ->

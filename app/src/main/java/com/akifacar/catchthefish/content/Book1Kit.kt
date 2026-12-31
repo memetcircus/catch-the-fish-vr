@@ -190,11 +190,11 @@ internal fun stationLight() = Entity().apply {
 internal const val BACK_Z = -1.95f
 internal const val BACK_Y = 1.70f
 
-/** Side panels on an arc of 1.3 m around the player, 32 degrees left and right, at eye height. */
-internal const val SIDE_YAW = 32f
-internal const val SIDE_X = 0.69f      // 1.30 * sin 32
-internal const val SIDE_Z = -1.10f     // -1.30 * cos 32
-internal const val SIDE_Y = 1.50f
+/** Side panels 1.38 m from the player, about 28 degrees left and right, at eye height, turned to face the player. */
+internal const val SIDE_YAW = 28f
+internal const val SIDE_X = 0.64f      // 1.38 * sin 28
+internal const val SIDE_Z = -1.22f     // -1.38 * cos 28
+internal const val SIDE_Y = 1.52f
 
 /** The wooden activity table in front of the player (top surface at [TABLE_Y]). */
 internal const val TABLE_Y = 0.95f
@@ -260,7 +260,7 @@ internal data class BookText(val head: String, val lines: List<String>, val pict
 internal fun Station(
     number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
-    controlsHeight: Int = 640, controls: @Composable ColumnScope.() -> Unit,
+    controlsHeight: Int = 380, controls: @Composable ColumnScope.() -> Unit,
 ) {
     val ctx = LocalContext.current
     val root = remember { Entity() }
@@ -276,8 +276,10 @@ internal fun Station(
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
     titleE.Plaque("$number", title, number)
-    pageE.Panel(540, 680) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
-    ctrlE.Panel(540, controlsHeight) { Paper(controls) }
+    pageE.Panel(520, 660) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
+    // the activity panel is only as tall as its station needs, and its top lines up with the book page
+    ctrlE.bPut(Vector3(SIDE_X, SIDE_Y + (660 - controlsHeight) / 2000f, SIDE_Z))
+    ctrlE.Panel(520, controlsHeight) { Paper(controls) }
     navE.Panel(760, 96) {
         Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             BBtn("Pond", SKY) { onPond() }
@@ -303,7 +305,7 @@ internal fun Entity.Tag(text: String, w: Int, h: Int, bg: Color, fg: Color = Col
     Box(
         Modifier.fillMaxSize().clip(RoundedCornerShape((h / 2).dp)).background(bg).let { if (onTap != null) it.clickable { onTap() } else it },
         contentAlignment = Alignment.Center,
-    ) { if (text.isNotEmpty()) BT(text, size, fg, true) }
+    ) { if (text.isNotEmpty()) Text(text, fontSize = size.sp, color = fg, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = (size * 1.2f).sp, modifier = Modifier.padding(horizontal = 10.dp)) }
 }
 
 /**
