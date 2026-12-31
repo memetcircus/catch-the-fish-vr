@@ -155,3 +155,6 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
     at x -0.60; the question panel stands on the back of the table (z TABLE_Z - 0.17, bottom on the table top)
     right behind the choice pieces (the train station puts it further back, behind the track). The section picture
     is only a theme: 0.45 of the book size, just behind and above the panels (y 1.99, z -1.40), plaque on top.
+  - Layout fix 3 (Dec 31): symmetric stations. Two equal panels (620 x 700 dp scaled 1.25) stand mirrored at
+    x -0.34 (book page) and x +0.34 (question) on the back of the table, bottoms just above the pieces; the theme
+    picture is centred above them. Section 1's notebook widget is drawn inside the question panel (scaled 0.63).

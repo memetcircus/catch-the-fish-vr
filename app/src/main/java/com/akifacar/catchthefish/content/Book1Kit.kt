@@ -192,17 +192,17 @@ internal fun stationLight() = Entity().apply {
  * scales the book sizes the stations pass in), so the book page and the question stay the biggest things in view.
  */
 internal const val BACK_Z = -1.40f
-internal const val BACK_Y = 1.99f
+internal const val BACK_Y = 1.97f
 internal const val BACK_K = 0.45f
 
 /**
- * The book page (the main information) stands left of the question panel, flat toward the player. Panels are
- * about 0.71 mm per dp and clip above about 720 dp, so the page is drawn at 620 x 700 dp and scaled by [PAGE_K].
+ * Two equal panels stand side by side on the back of the table, mirrored about the middle: the book page on the
+ * left, the question on the right. Panels are about 0.71 mm per dp and clip above about 720 dp, so both are drawn at
+ * 620 x 700 dp and scaled by [PANEL_K] (0.55 x 0.62 m each), with their bottom edge just above the table pieces.
  */
-internal const val PAGE_K = 1.25f
-internal const val PAGE_X = -0.60f
-internal const val PANEL_Z = -1.25f
-internal const val PAGE_Y = 1.45f
+internal const val PANEL_K = 1.25f
+internal const val PANEL_HALF_GAP = 0.34f
+internal const val PANEL_Y = 1.32f   // TABLE_Y + 0.06 + half the scaled height
 
 /** The wooden activity table in front of the player (top surface at [TABLE_Y]). */
 internal const val TABLE_Y = 0.95f
@@ -268,10 +268,8 @@ internal data class BookText(val head: String, val lines: List<String>, val pict
 internal fun Station(
     number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
-    /** The question panel sits right above the table pieces it asks about: its bottom edge is at [controlsBottom]. */
-    controlsHeight: Int = 380, controlsWidth: Int = 620, controlsBottom: Float = TABLE_Y + 0.01f,
-    /** The question panel stands on the back of the table, right behind the choices. */
-    controlsZ: Float = TABLE_Z - 0.17f,
+    /** Both panels stand on the back of the table, right behind the pieces; [sideX] is each panel's distance from the middle. */
+    panelsZ: Float = TABLE_Z - 0.17f, sideX: Float = PANEL_HALF_GAP,
     controls: @Composable ColumnScope.() -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -281,15 +279,15 @@ internal fun Station(
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
     val titleE = remember { at(0f, BACK_Y + 0.24f, BACK_Z + 0.03f) }
-    val pageE = remember { at(PAGE_X, PAGE_Y, PANEL_Z).apply { bScale(PAGE_K) } }
-    val ctrlE = remember { at(0f, controlsBottom + controlsHeight / 2000f, controlsZ) }
+    val pageE = remember { at(-sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
+    val ctrlE = remember { at(sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
     titleE.Plaque("$number", title, number)
     pageE.Panel(620, 700) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
-    ctrlE.Panel(controlsWidth, controlsHeight) { Paper(controls) }
+    ctrlE.Panel(620, 700) { Paper(controls) }
     navE.Panel(760, 96) {
         Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             BBtn("Pond", SKY) { onPond() }
@@ -332,7 +330,7 @@ internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Pan
             Text(badge, fontSize = 34.sp, color = INK, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(14.dp))
-        Text(title, fontSize = 31.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 28.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
         if (section > 0) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             (1..6).forEach { i -> Box(Modifier.size(16.dp).clip(CircleShape).background(when { i == section -> Color(0xFFF2A93B); i < section -> Color(0xFFD9CBB0); else -> Color(0x55FFFFFF) })) }
         }

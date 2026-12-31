@@ -6,6 +6,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -264,7 +269,8 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val blockM = remember { pbr(0.86f, 0.74f, 0.52f, 0.7f) }
     val blocks = remember { slotX.map { x -> bBox(0.22f, 0.05f, 0.09f, blockM, 0.012f).apply { bPut(Vector3(x, TABLE_Y + 0.025f, TABLE_Z + 0.20f)) } } }
     val blockTags = remember { slotX.map { x -> at(x, TABLE_Y + 0.09f, TABLE_Z + 0.22f, pitch = -35f) } }
-    val notebookE = remember { at(0f, TABLE_Y + 0.26f, TABLE_Z - 0.10f, pitch = -28f) }
+    // The notebook is drawn inside the question panel; this point (on that panel) is where the confetti bursts.
+    val notebookE = remember { at(PANEL_HALF_GAP, TABLE_Y + 0.25f, TABLE_Z - 0.12f) }
     val backdrop = remember { framedPicture("maze_garden.jpg", 1.9f * BACK_K, 0.71f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun tapBlock(slot: Int) {
@@ -296,23 +302,29 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
         if (mode == "solve") { delay(1500); listOf(1, 3, 0, 2).forEach { tapBlock(it); delay(900) }; answer(false); delay(1500); answer(true); delay(1500); step12(0); delay(1200); step12(0); delay(1200); step12(1); delay(1200); step12(0) }
     }
 
-    notebookE.Panel(900, 620) { NotebookPage(nb) }
     blockTags.forEachIndexed { slot, e -> e.Tag(STEPS[order[slot]], 250, 96, Color(0xE01B2A44), size = 22) { tapBlock(slot) } }
 
     Station(
         1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
-        scene = blocks + blockTags + listOf(notebookE), controlsBottom = 1.52f,
+        scene = blocks + blockTags + listOf(notebookE),
     ) {
         BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 22, BROWN, true)
         BT(if (phase < 2) "Problem Solving Process" else "Problem Solving-Technique Shifting", 30, INK, true)
-        BT(note, 25)
-        when {
-            phase == 1 -> { BBtn("Yes, correct", OKG) { answer(true) }; BBtn("No, incorrect", BADR) { answer(false) } }
-            phase == 2 && sub == 0 -> BBtn("Choose a technique") { step12(0) }
-            phase == 2 && sub == 1 -> BBtn("Apply Guess and Test") { step12(0) }
-            phase == 2 && sub == 2 -> { BBtn("Apply it again", BADR) { step12(0) }; BBtn("Choose another technique", OKG) { step12(1) } }
-            phase == 2 && sub == 3 -> BBtn("Apply Look for a Pattern", OKG) { step12(0) }
-            phase == 3 -> BT("\"It is better to solve one problem in several ways than several problems in one way.\"", 25, PEN, true, italic = true)
+        BT(note, 23)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            when {
+                phase == 1 -> { BBtn("Yes, correct", OKG, size = 22) { answer(true) }; BBtn("No, incorrect", BADR, size = 22) { answer(false) } }
+                phase == 2 && sub == 0 -> BBtn("Choose a technique", size = 22) { step12(0) }
+                phase == 2 && sub == 1 -> BBtn("Apply Guess and Test", size = 22) { step12(0) }
+                phase == 2 && sub == 2 -> { BBtn("Apply it again", BADR, size = 22) { step12(0) }; BBtn("Choose another", OKG, size = 22) { step12(1) } }
+                phase == 2 && sub == 3 -> BBtn("Apply Look for a Pattern", OKG, size = 22) { step12(0) }
+                phase == 3 -> BT("\"It is better to solve one problem in several ways than several problems in one way.\"", 21, PEN, true, italic = true)
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        // The book's notebook widget (laid out at 900 x 620 dp), shrunk to fit the panel.
+        Box(Modifier.fillMaxWidth().height(390.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.requiredSize(900.dp, 620.dp).graphicsLayer(scaleX = 0.63f, scaleY = 0.63f)) { NotebookPage(nb) }
         }
     }
 }
@@ -352,8 +364,8 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
         scene = tokens + tokenTags,
     ) {
         BT("Make a plan  -  problem ${question.id} (${q + 1} of ${TECHNIQUE_QUESTIONS.size})", 22, BROWN, true)
-        BT(question.ownWords, 29, INK, true)
-        BT(note, 24, if (answered) OKG else BROWN)
+        BT(question.ownWords, 36, INK, true)
+        BT(note, 28, if (answered) OKG else BROWN)
         if (answered && q < TECHNIQUE_QUESTIONS.size - 1) BBtn("Next problem") { q += 1; answered = false; note = "Which technique would you try?" }
         if (answered && q == TECHNIQUE_QUESTIONS.size - 1) BT("We chose the technique, and now it's time to apply!", 26, OKG, true)
     }
@@ -415,7 +427,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
 
     Station(
         5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, backdrop, S5_PAGES, "music_desert", done, onPond, onNext,
-        scene = sleepers + train + listOf(station, stationTag, lever), controlsZ = TABLE_Z - 0.30f,
+        scene = sleepers + train + listOf(station, stationTag, lever), panelsZ = TABLE_Z - 0.30f,
     ) {
         BT("A train in a loop", 30, INK, true)
         BT(note, 25)
@@ -441,7 +453,7 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     fun stack(m: Material, r: Float) = List(18) { ModelEntity(MeshResource.createCylinder(0.006f, r), m).apply { bPut(HIDDEN) } }
     val sueT = remember { stack(silver, 0.026f) }; val sueF = remember { stack(copper, 0.02f) }
     val wilT = remember { stack(silver, 0.026f) }; val wilF = remember { stack(copper, 0.02f) }
-    val nameE = remember { listOf(at(-0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f), at(0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f)) }
+    val nameE = remember { listOf(at(-0.30f, TABLE_Y + 0.04f, TABLE_Z + 0.22f, pitch = -60f), at(0.30f, TABLE_Y + 0.04f, TABLE_Z + 0.22f, pitch = -60f)) }
     val backdrop = videoScreen("detective", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
 
     fun place(list: List<Entity>, n: Double, x: Float) = list.forEachIndexed { i, e -> e.bPut(if (i < n.toInt().coerceAtLeast(0)) Vector3(x, TABLE_Y + 0.004f + i * 0.0125f, TABLE_Z + 0.08f) else HIDDEN) }
