@@ -119,6 +119,8 @@ private fun debugStation(ctx: Context): Int {
 
 private const val POND_Y = 0.62f
 private const val POND_Z = -1.15f
+private const val COVER_Z = POND_Z - 0.50f
+private const val COVER_Y = POND_Y + 0.50f
 
 @Composable
 private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) {
@@ -142,10 +144,11 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     val pads = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.01f, 0.085f), padM).apply { bPut(Vector3(padX[i], POND_Y + 0.01f, padZ[i])) } } }
     val padDone = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.012f, 0.03f), padDoneM).apply { bPut(HIDDEN) } } }
     val labels = remember { padX.indices.map { i -> at(padX[i], POND_Y + 0.24f, padZ[i], pitch = -35f) } }
-    val titleE = remember { at(-0.29f, 1.52f, -2.085f) }
-    val cover = remember { framedPicture("curiosity.jpg", 1.1f, 0.80f, Vector3(0f, 1.52f, -2.1f)) }
-    val backE = remember { at(-0.78f, 1.98f, -2.04f) }
-    val musicE = remember { at(0.78f, 1.98f, -2.04f) }
+    // The picture stands right on the pond's far rim, so the water and the picture read as one piece.
+    val titleE = remember { at(-0.29f, COVER_Y, COVER_Z + 0.015f) }
+    val cover = remember { framedPicture("curiosity.jpg", 1.1f, 0.80f, Vector3(0f, COVER_Y, COVER_Z)) }
+    val backE = remember { at(-0.70f, COVER_Y + 0.47f, COVER_Z + 0.03f) }
+    val musicE = remember { at(0.70f, COVER_Y + 0.47f, COVER_Z + 0.03f) }
     val school = remember { koiSchool(ctx) }
     KoiSwim(school)
     LaunchedEffect(Unit) { BookMusic.play(ctx, "music_curiosity") }
@@ -298,7 +301,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
 
     Station(
         1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
-        scene = blocks + blockTags + listOf(notebookE),
+        scene = blocks + blockTags + listOf(notebookE), controlsBottom = 1.52f,
     ) {
         BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 22, BROWN, true)
         BT(if (phase < 2) "Problem Solving Process" else "Problem Solving-Technique Shifting", 30, INK, true)
@@ -346,7 +349,7 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
 
     Station(
         4, CH1_SECTIONS[3].title, CH1_SECTIONS[3].banner, backdrop, S4_PAGES, "music_forest", done, onPond, onNext,
-        scene = tokens + tokenTags, controlsHeight = 520,
+        scene = tokens + tokenTags,
     ) {
         BT("Make a plan  -  problem ${question.id} (${q + 1} of ${TECHNIQUE_QUESTIONS.size})", 22, BROWN, true)
         BT(question.ownWords, 29, INK, true)

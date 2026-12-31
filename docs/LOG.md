@@ -148,3 +148,6 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
     Movie 1.1 pyramids on a small screen, train horn. S6: look back on problem 1.5 with coin stacks, rocket gallery.
   - Assets in assets/book1 (20 MB): images shrunk to 1600 px, videos re-encoded to 720p without sound, music as AAC.
   - Debug: `debug.ctf.screen intro` + `debug.ctf.station 0-6`, autoplay `solve` per station.
+  - Layout (Dec 31): the book page (x -0.57) and the question panel (x 0.10) stand flat toward the player just behind
+    the table (z -1.25); the question panel holds the problem text and sits right above the table's choice pieces.
+    Station backdrops moved closer (z -1.60) as a theme picture. Hub: the title picture stands on the pond's far rim.

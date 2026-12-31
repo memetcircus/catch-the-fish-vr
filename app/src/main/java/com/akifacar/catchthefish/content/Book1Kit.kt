@@ -187,14 +187,13 @@ internal fun stationLight() = Entity().apply {
 }
 
 /** The section's picture or video stands right behind the table, centred at [BACK_Y]. */
-internal const val BACK_Z = -1.95f
+internal const val BACK_Z = -1.60f
 internal const val BACK_Y = 1.70f
 
-/** Side panels 1.38 m from the player, about 28 degrees left and right, at eye height, turned to face the player. */
-internal const val SIDE_YAW = 28f
-internal const val SIDE_X = 0.64f      // 1.38 * sin 28
-internal const val SIDE_Z = -1.22f     // -1.38 * cos 28
-internal const val SIDE_Y = 1.52f
+/** The book page stands to the left of the question panel; both face the player flat (no turn), 1.25 m away. */
+internal const val PAGE_X = -0.57f
+internal const val PANEL_Z = -1.25f
+internal const val PAGE_Y = 1.45f
 
 /** The wooden activity table in front of the player (top surface at [TABLE_Y]). */
 internal const val TABLE_Y = 0.95f
@@ -260,7 +259,9 @@ internal data class BookText(val head: String, val lines: List<String>, val pict
 internal fun Station(
     number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
-    controlsHeight: Int = 380, controls: @Composable ColumnScope.() -> Unit,
+    /** The question panel sits right above the table pieces it asks about: its bottom edge is at [controlsBottom]. */
+    controlsHeight: Int = 380, controlsWidth: Int = 620, controlsBottom: Float = TABLE_Y + 0.21f,
+    controls: @Composable ColumnScope.() -> Unit,
 ) {
     val ctx = LocalContext.current
     val root = remember { Entity() }
@@ -269,17 +270,15 @@ internal fun Station(
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
     val titleE = remember { at(0f, BACK_Y + 0.47f, BACK_Z + 0.04f) }
-    val pageE = remember { at(-SIDE_X, SIDE_Y, SIDE_Z, yaw = SIDE_YAW) }
-    val ctrlE = remember { at(SIDE_X, SIDE_Y, SIDE_Z, yaw = -SIDE_YAW) }
+    val pageE = remember { at(PAGE_X, PAGE_Y, PANEL_Z) }
+    val ctrlE = remember { at(0.10f, controlsBottom + controlsHeight / 2000f, PANEL_Z + 0.02f) }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
     titleE.Plaque("$number", title, number)
     pageE.Panel(520, 660) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
-    // the activity panel is only as tall as its station needs, and its top lines up with the book page
-    ctrlE.bPut(Vector3(SIDE_X, SIDE_Y + (660 - controlsHeight) / 2000f, SIDE_Z))
-    ctrlE.Panel(520, controlsHeight) { Paper(controls) }
+    ctrlE.Panel(controlsWidth, controlsHeight) { Paper(controls) }
     navE.Panel(760, 96) {
         Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             BBtn("Pond", SKY) { onPond() }

@@ -88,7 +88,6 @@ internal fun UnderstandStation(
     val marbleW = remember { bBall(0.025f, pbr(0.97f, 0.97f, 0.97f, 0.3f)).apply { bPut(HIDDEN) } }
     var boxLabels by remember(which) { mutableStateOf(listOf("Y", "W", "M")) }
     var boxNote by remember(which) { mutableStateOf("All three labels are wrong. Tap the box you would take a marble from.") }
-    val phraseE = remember { at(0f, TABLE_Y + 0.23f, TABLE_Z - 0.13f, pitch = -25f) }
 
     fun layoutTable() {
         val boxStep = step == 2
@@ -150,37 +149,12 @@ internal fun UnderstandStation(
         }
     }
 
-    phraseE.Panel(880, 430) {
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Color(0xFFFFFDF7)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            BT("Problem ${p.id}  ${p.title}", 26, BROWN, true)
-            if (step == 0) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    p.phrases.forEachIndexed { i, ph ->
-                        val off = i in struck
-                        Text(
-                            ph.text, fontSize = 21.sp, lineHeight = 27.sp,
-                            color = if (off) Color(0xFF8E887C) else INK,
-                            textDecoration = if (off) TextDecoration.LineThrough else TextDecoration.None,
-                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (off) Color(0xFFE9E3D6) else Color(0xFFF3EEE2))
-                                .clickable { if (off) struck.remove(i) else struck.add(i); Sfx.snap() }.padding(horizontal = 8.dp, vertical = 4.dp),
-                        )
-                    }
-                }
-            } else {
-                BT("In our own words:", 22, PEN, true)
-                BT(p.ownWords, 25, PEN, italic = true)
-                if (p.id == "1.3") bookBitmap(ctx, "corrected_1_3.jpg")?.let {
-                    Image(it, "Image 1.2", Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Fit)
-                }
-            }
-        }
-    }
     trayTags.forEachIndexed { i, e -> e.Tag(TRAYS[i], 230, 66, if (i == 3) Color(0xE0857A68) else Color(0xE02E6FC0), size = 24) { drop(i) } }
     boxTags.forEachIndexed { i, e -> e.Tag(boxLabels[i], 120, 90, Color(0xE0FFFFFF), PEN, 54) { drawFrom(i) } }
 
     Station(
         number, title, banner, backdrop, pages, music, done, onPond, onNext,
-        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW, phraseE), controlsHeight = 660,
+        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW), controlsHeight = 700, controlsWidth = 700, controlsBottom = TABLE_Y + 0.16f,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             problems.forEachIndexed { i, q ->
@@ -194,13 +168,25 @@ internal fun UnderstandStation(
         }
         when (step) {
             0 -> {
-                BT("1. Cross out", 30, INK, true)
-                BT("Tap every part of the problem on the table that we do not need. Tap again to bring it back.", 24)
+                BT("Problem ${p.id}  ${p.title}  -  1. Cross out what we do not need", 24, BROWN, true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    p.phrases.forEachIndexed { i, ph ->
+                        val off = i in struck
+                        Text(
+                            ph.text, fontSize = 23.sp, lineHeight = 29.sp,
+                            color = if (off) Color(0xFF8E887C) else INK,
+                            textDecoration = if (off) TextDecoration.LineThrough else TextDecoration.None,
+                            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (off) Color(0xFFE9E3D6) else Color(0xFFF3EEE2))
+                                .clickable { if (off) struck.remove(i) else struck.add(i); Sfx.snap() }.padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
+                }
                 if (strikeNote.isNotEmpty()) BT(strikeNote, 23, BADR, true)
                 BBtn("Check", OKG) { checkStrike() }
             }
             1 -> {
-                BT("2. Data, Unknown, Condition", 30, INK, true)
+                BT("Problem ${p.id}  -  2. Data, Unknown, Condition", 24, BROWN, true)
+                BT(p.ownWords, 23, PEN, italic = true)
                 cards.filter { it !in placed }.forEach { c ->
                     Box(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(if (picked == c) Color(0xFFFFE3A8) else Color.White)
@@ -211,7 +197,8 @@ internal fun UnderstandStation(
                 BT(sortNote, 22, BROWN)
             }
             2 -> {
-                BT("3. Take one marble", 30, INK, true)
+                BT("Problem 1.3  -  3. Take one marble", 24, BROWN, true)
+                BT(p.ownWords, 23, PEN, italic = true)
                 BT(boxNote, 24)
             }
             else -> {
