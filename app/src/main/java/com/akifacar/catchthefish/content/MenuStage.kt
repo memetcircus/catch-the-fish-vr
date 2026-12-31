@@ -59,6 +59,8 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
     }
 
     val decor = remember { wallEntities() }
+    val school = remember { koiSchool() }
+    KoiSwim(school)
 
     val titleEntity = remember { Entity().apply { moveTo(Vector3(0f, 2.0f, WALL_Z)) } }
     titleEntity.components.set(attachmentPanelComponent(size = panelSize(900.dp, 130.dp)) {
@@ -75,16 +77,28 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val counts = remember { ProblemBank.load(ctx).groupingBy { it.chapter }.eachCount() }
     val shelfX = mapOf(Shelf.Picture to -0.50f, Shelf.Try to 0f, Shelf.Reason to 0.50f)
-    val shelfEntities = remember { Shelf.entries.associateWith { Entity().apply { moveTo(Vector3(shelfX.getValue(it), 1.46f, WALL_Z + 0.02f)) } } }
+    // Panels taller than about 720 dp get cut off at the bottom, so the shelves stay at 700 dp.
+    // The shelves stand off the wall in wooden frames, the side ones turned toward the player.
+    val frameM = remember { pbr(0.36f, 0.24f, 0.13f, 0.6f) }
+    val shelfEntities = remember {
+        Shelf.entries.associateWith { s ->
+            val x = shelfX.getValue(s)
+            Entity().apply {
+                moveTo(Vector3(x * 1.04f, 1.44f, WALL_Z + if (x == 0f) 0.08f else 0.12f))
+                components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(0f, -x * 28f, 0f))
+                addChild(ModelEntity(MeshResource.createBox(Vector3(0.55f, 0.73f, 0.05f), 0.02f), frameM).apply { moveTo(Vector3(0f, 0f, -0.03f)) })
+            }
+        }
+    }
     Shelf.entries.forEach { shelf ->
-        shelfEntities.getValue(shelf).components.set(attachmentPanelComponent(size = panelSize(520.dp, 780.dp)) {
+        shelfEntities.getValue(shelf).components.set(attachmentPanelComponent(size = panelSize(520.dp, 700.dp)) {
             Column(
-                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(PAPER).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(PAPER).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Text(shelf.title, fontSize = 42.sp, color = INK, fontWeight = FontWeight.Bold)
-                Text(shelf.subtitle, fontSize = 26.sp, color = BROWN)
-                Spacer(Modifier.height(4.dp))
+                Text(shelf.title, fontSize = 40.sp, color = INK, fontWeight = FontWeight.Bold)
+                Text(shelf.subtitle, fontSize = 24.sp, color = BROWN)
+                Spacer(Modifier.height(2.dp))
                 Techniques.onShelf(shelf).forEach { t -> TechniqueCard(t, counts[t.chapter] ?: 0) { tap(t) } }
             }
         })
@@ -107,6 +121,7 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
 
     SpatialView { content, _ ->
         decor.forEach { root.addChild(it) }
+        school.forEach { root.addChild(it.root) }
         root.addChild(titleEntity)
         shelfEntities.values.forEach { root.addChild(it) }
         root.addChild(introEntity)
@@ -118,20 +133,22 @@ fun MenuStage(onOpen: (Technique) -> Unit) {
 
 @Composable
 private fun TechniqueCard(t: Technique, count: Int, onClick: () -> Unit) {
+    // Every chapter with a game opens it directly (see GAME_OF_CHAPTER); Guess and Test stays highlighted as the first one.
+    val playable = t.playable || t.chapter in GAME_OF_CHAPTER
     val bg = if (t.playable) AMBER else DIM
-    val fg = if (t.playable) INK else Color(0xFF7B766A)
+    val fg = if (playable) INK else Color(0xFF7B766A)
     Row(
-        Modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(18.dp)).background(bg)
+        Modifier.fillMaxWidth().height(62.dp).clip(RoundedCornerShape(18.dp)).background(bg)
             .clickable { onClick() }.padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (t.playable) INK else Color(0xFFB9B2A0)), contentAlignment = Alignment.Center) {
-            Text(t.chapter.toString(), fontSize = 26.sp, color = Color.White, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(42.dp).clip(CircleShape).background(if (playable) INK else Color(0xFFB9B2A0)), contentAlignment = Alignment.Center) {
+            Text(t.chapter.toString(), fontSize = 24.sp, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(t.title, fontSize = 27.sp, color = fg, fontWeight = FontWeight.Bold, maxLines = 1)
-            Text(if (t.playable) "Playable  -  $count problems" else "$count problems", fontSize = 20.sp, color = fg)
+            Text(t.title, fontSize = 25.sp, color = fg, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(if (playable) "Playable  -  $count problems" else "$count problems", fontSize = 18.sp, color = fg)
         }
     }
 }

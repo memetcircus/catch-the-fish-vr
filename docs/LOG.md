@@ -114,3 +114,10 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
 - Back from a menu card returns to the menu; from "Play this puzzle" it returns to the problem list (Screen.Game returnTo).
 - Verified on the emulator with debug.ctf.autoplay solve for every chapter (screenshots read one by one). Not verified:
   real hand/controller taps on a headset, haptics, sound.
+
+- 2026-12-31: Main menu. Shelf panels were cut at the bottom: attachment panels taller than about 720 dp are clipped,
+  so the shelves are now 700 dp with 62 dp cards. Every chapter with a game reads "Playable" (GAME_OF_CHAPTER).
+  The shelves stand off the wall in wooden frames, the side ones turned 14 degrees toward the player.
+  Five 3D koi (content/KoiPond.kt, built from scaled spheres, no external art) swim loops through the room:
+  under the shelves, above the title, high overhead and one wide loop behind the player. Body sway and tail wag.
+  The koi images in the book export look like stock photos, so they are not used in the app.
