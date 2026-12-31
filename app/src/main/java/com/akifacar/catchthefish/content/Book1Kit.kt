@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import com.akifacar.catchthefish.game.Panel
 import com.akifacar.catchthefish.game.bPut
 import com.akifacar.catchthefish.game.bRot
+import com.akifacar.catchthefish.game.bScale
 import com.akifacar.catchthefish.game.pbr
 import com.akifacar.catchthefish.game.woodMaterial
 import com.pico.spatial.core.ecs.DirectionalLightComponent
@@ -186,12 +187,20 @@ internal fun stationLight() = Entity().apply {
     components[TransformComponent::class.java]?.setEulerAngles(EulerAngles(-40f, 25f, 0f))
 }
 
-/** The section's picture or video stands right behind the table, centred at [BACK_Y]. */
-internal const val BACK_Z = -1.60f
-internal const val BACK_Y = 1.70f
+/**
+ * The section's picture or video is only the theme: small, high and far behind the panels ([BACK_K] scales the
+ * book sizes the stations pass in), so the book page and the question stay the biggest things in view.
+ */
+internal const val BACK_Z = -2.30f
+internal const val BACK_Y = 2.10f
+internal const val BACK_K = 0.5f
 
-/** The book page stands to the left of the question panel; both face the player flat (no turn), 1.25 m away. */
-internal const val PAGE_X = -0.57f
+/**
+ * The book page (the main information) stands left of the question panel, flat toward the player. Panels are
+ * about 0.71 mm per dp and clip above about 720 dp, so the page is drawn at 620 x 700 dp and scaled by [PAGE_K].
+ */
+internal const val PAGE_K = 1.25f
+internal const val PAGE_X = -0.60f
 internal const val PANEL_Z = -1.25f
 internal const val PAGE_Y = 1.45f
 
@@ -233,9 +242,9 @@ internal fun BookPage(section: String, pages: List<BookText>, page: Int, onPage:
     val p = pages[page.coerceIn(0, pages.size - 1)]
     Paper {
         BT(section, 22, BROWN, true)
-        BT(p.head, 34, INK, true)
-        p.picture?.let { pic -> bookBitmap(ctx, pic)?.let { Image(it, null, Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop) } }
-        p.lines.forEach { l -> if (l.startsWith("\"")) BT(l, 26, PEN, true, italic = true) else BT(l, 25) }
+        BT(p.head, 36, INK, true)
+        p.picture?.let { pic -> bookBitmap(ctx, pic)?.let { Image(it, null, Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop) } }
+        p.lines.forEach { l -> if (l.startsWith("\"")) BT(l, 27, PEN, true, italic = true) else BT(l, 26) }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             BBtn("<", enabled = page > 0, size = 30) { onPage(page - 1) }
@@ -244,7 +253,7 @@ internal fun BookPage(section: String, pages: List<BookText>, page: Int, onPage:
             }
             BBtn(">", enabled = page < pages.size - 1, size = 30) { onPage(page + 1) }
         }
-        p.source?.let { BT(it, 18, Color(0xFF8A8172)) }
+        p.source?.let { BT(it, 19, Color(0xFF8A8172)) }
     }
 }
 
@@ -260,7 +269,9 @@ internal fun Station(
     number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
     /** The question panel sits right above the table pieces it asks about: its bottom edge is at [controlsBottom]. */
-    controlsHeight: Int = 380, controlsWidth: Int = 620, controlsBottom: Float = TABLE_Y + 0.21f,
+    controlsHeight: Int = 380, controlsWidth: Int = 620, controlsBottom: Float = TABLE_Y + 0.01f,
+    /** The question panel stands on the back of the table, right behind the choices. */
+    controlsZ: Float = TABLE_Z - 0.17f,
     controls: @Composable ColumnScope.() -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -269,15 +280,15 @@ internal fun Station(
     val tableE = remember { table() }
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
-    val titleE = remember { at(0f, BACK_Y + 0.47f, BACK_Z + 0.04f) }
-    val pageE = remember { at(PAGE_X, PAGE_Y, PANEL_Z) }
-    val ctrlE = remember { at(0.10f, controlsBottom + controlsHeight / 2000f, PANEL_Z + 0.02f) }
+    val titleE = remember { at(0f, BACK_Y + 0.27f, BACK_Z + 0.04f) }
+    val pageE = remember { at(PAGE_X, PAGE_Y, PANEL_Z).apply { bScale(PAGE_K) } }
+    val ctrlE = remember { at(0f, controlsBottom + controlsHeight / 2000f, controlsZ) }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
     titleE.Plaque("$number", title, number)
-    pageE.Panel(520, 660) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
+    pageE.Panel(620, 700) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
     ctrlE.Panel(controlsWidth, controlsHeight) { Paper(controls) }
     navE.Panel(760, 96) {
         Row(Modifier.fillMaxSize().clip(RoundedCornerShape(48.dp)).background(Color(0xE01B2A44)).padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -312,7 +323,7 @@ internal fun Entity.Tag(text: String, w: Int, h: Int, bg: Color, fg: Color = Col
  * six progress dots when [section] is 1-6 (0 = none).
  */
 @Composable
-internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Panel(920, 104) {
+internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Panel(760, 90) {
     Row(
         Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(0xF2654A26)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -321,9 +332,10 @@ internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Pan
             Text(badge, fontSize = 34.sp, color = INK, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(14.dp))
-        Text(title, fontSize = 38.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(title, fontSize = 31.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
         if (section > 0) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             (1..6).forEach { i -> Box(Modifier.size(16.dp).clip(CircleShape).background(when { i == section -> Color(0xFFF2A93B); i < section -> Color(0xFFD9CBB0); else -> Color(0x55FFFFFF) })) }
         }
     }
 }
+

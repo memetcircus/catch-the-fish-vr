@@ -154,7 +154,7 @@ internal fun UnderstandStation(
 
     Station(
         number, title, banner, backdrop, pages, music, done, onPond, onNext,
-        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW), controlsHeight = 700, controlsWidth = 700, controlsBottom = TABLE_Y + 0.16f,
+        scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW), controlsHeight = 700, controlsWidth = 700,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             problems.forEachIndexed { i, q ->

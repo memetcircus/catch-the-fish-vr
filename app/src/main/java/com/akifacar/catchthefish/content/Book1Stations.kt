@@ -94,12 +94,12 @@ fun HowToSolveStage(onBack: () -> Unit, onPlay: (String) -> Unit) {
         1 -> CycleStation(1 in done, { finish(1) }, toPond, next(1))
         2 -> {
             val s = CH1_SECTIONS[1]
-            val v = videoScreen("watchmaker", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
+            val v = videoScreen("watchmaker", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
             UnderstandStation(2, s.title, s.banner, v, S2_PAGES, "music_jazz", UNDERSTAND, 2 in done, { finish(2) }, toPond, next(2), onPlay)
         }
         3 -> {
             val s = CH1_SECTIONS[2]
-            val pic = remember { framedPicture("piano_underwater.jpg", 0.56f, 0.84f, Vector3(0f, BACK_Y, BACK_Z)) }
+            val pic = remember { framedPicture("piano_underwater.jpg", 0.56f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
             UnderstandStation(3, s.title, s.banner, pic, S3_PAGES, "music_piano", EXERCISES, 3 in done, { finish(3) }, toPond, next(3), onPlay)
         }
         4 -> TechniqueStation(4 in done, { finish(4) }, toPond, next(4))
@@ -265,7 +265,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val blocks = remember { slotX.map { x -> bBox(0.22f, 0.05f, 0.09f, blockM, 0.012f).apply { bPut(Vector3(x, TABLE_Y + 0.025f, TABLE_Z + 0.20f)) } } }
     val blockTags = remember { slotX.map { x -> at(x, TABLE_Y + 0.09f, TABLE_Z + 0.22f, pitch = -35f) } }
     val notebookE = remember { at(0f, TABLE_Y + 0.26f, TABLE_Z - 0.10f, pitch = -28f) }
-    val backdrop = remember { framedPicture("maze_garden.jpg", 1.9f, 0.71f, Vector3(0f, BACK_Y, BACK_Z)) }
+    val backdrop = remember { framedPicture("maze_garden.jpg", 1.9f * BACK_K, 0.71f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun tapBlock(slot: Int) {
         if (phase != 0) return
@@ -331,7 +331,7 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     val brass = remember { pbr(0.83f, 0.66f, 0.32f, 0.3f, 1f) }
     val tokens = remember { xs.map { x -> ModelEntity(MeshResource.createCylinder(0.03f, 0.07f), brass).apply { bPut(Vector3(x, TABLE_Y + 0.015f, TABLE_Z + 0.17f)) } } }
     val tokenTags = remember { xs.map { x -> at(x, TABLE_Y + 0.10f, TABLE_Z + 0.19f, pitch = -35f) } }
-    val backdrop = remember { framedPicture("picnic.jpg", 1.54f, 0.84f, Vector3(0f, BACK_Y, BACK_Z)) }
+    val backdrop = remember { framedPicture("picnic.jpg", 1.54f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun pick(i: Int) {
         if (answered) return
@@ -381,7 +381,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val station = remember { bBox(0.12f, 0.08f, 0.08f, pbr(0.86f, 0.74f, 0.52f, 0.7f), 0.01f).apply { bPut(Vector3(cx + 0.66f, TABLE_Y + 0.04f, cz + r - 0.1f)) } }
     val stationTag = remember { at(cx + 0.66f, TABLE_Y + 0.16f, cz + r - 0.08f, pitch = -20f) }
     val lever = remember { bBox(0.012f, 0.08f, 0.012f, pbr(0.9f, 0.75f, 0.2f, 0.4f), 0.003f).apply { bPut(Vector3(cx + 0.02f, TABLE_Y + 0.04f, cz + r + 0.06f)) } }
-    val backdrop = videoScreen("railroad", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
+    val backdrop = videoScreen("railroad", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
 
     LaunchedEffect(Unit) {
         // the train runs clockwise (angle falls); at the front of the loop (90 degrees) it can leave along the straight line
@@ -415,7 +415,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
 
     Station(
         5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, backdrop, S5_PAGES, "music_desert", done, onPond, onNext,
-        scene = sleepers + train + listOf(station, stationTag, lever),
+        scene = sleepers + train + listOf(station, stationTag, lever), controlsZ = TABLE_Z - 0.30f,
     ) {
         BT("A train in a loop", 30, INK, true)
         BT(note, 25)
@@ -442,7 +442,7 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     val sueT = remember { stack(silver, 0.026f) }; val sueF = remember { stack(copper, 0.02f) }
     val wilT = remember { stack(silver, 0.026f) }; val wilF = remember { stack(copper, 0.02f) }
     val nameE = remember { listOf(at(-0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f), at(0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f)) }
-    val backdrop = videoScreen("detective", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
+    val backdrop = videoScreen("detective", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
 
     fun place(list: List<Entity>, n: Double, x: Float) = list.forEachIndexed { i, e -> e.bPut(if (i < n.toInt().coerceAtLeast(0)) Vector3(x, TABLE_Y + 0.004f + i * 0.0125f, TABLE_Z + 0.08f) else HIDDEN) }
     LaunchedEffect(t) {
