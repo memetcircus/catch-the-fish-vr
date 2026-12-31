@@ -328,8 +328,6 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     val brass = remember { pbr(0.83f, 0.66f, 0.32f, 0.3f, 1f) }
     val tokens = remember { xs.map { x -> ModelEntity(MeshResource.createCylinder(0.03f, 0.07f), brass).apply { bPut(Vector3(x, TABLE_Y + 0.015f, TABLE_Z + 0.17f)) } } }
     val tokenTags = remember { xs.map { x -> at(x, TABLE_Y + 0.10f, TABLE_Z + 0.19f, pitch = -35f) } }
-    val cardE = remember { at(0f, TABLE_Y + 0.24f, TABLE_Z - 0.12f, pitch = -25f) }
-    val planes = remember { framedPicture("paper_planes.jpg", 0.34f, 0.34f, Vector3(0.44f, TABLE_Y + 0.22f, TABLE_Z - 0.24f), yaw = -15f, border = 0.02f) }
     val backdrop = remember { framedPicture("picnic.jpg", 1.54f, 0.84f, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun pick(i: Int) {
@@ -344,20 +342,15 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     }
     Autoplay { mode -> if (mode == "solve") { delay(1500); TECHNIQUE_QUESTIONS.forEachIndexed { k, tq -> q = k; answered = false; delay(800); pick(tq.options.indexOfFirst { it in tq.good }); delay(1500) } } }
 
-    cardE.Panel(860, 300) {
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(26.dp)).background(Color(0xFFFFFDF7)).padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BT("Problem ${question.id}  (${q + 1} of ${TECHNIQUE_QUESTIONS.size})", 24, BROWN, true)
-            BT(question.ownWords, 30, INK, true)
-        }
-    }
     tokenTags.forEachIndexed { i, e -> e.Tag(question.options[i], 250, 84, if (answered && question.options[i] in question.good) Color(0xE02F8F4E) else Color(0xE01B2A44), size = 22) { pick(i) } }
 
     Station(
         4, CH1_SECTIONS[3].title, CH1_SECTIONS[3].banner, backdrop, S4_PAGES, "music_forest", done, onPond, onNext,
-        scene = tokens + tokenTags + listOf(cardE, planes),
+        scene = tokens + tokenTags, controlsHeight = 520,
     ) {
-        BT("Make a plan", 30, INK, true)
-        BT(note, 25)
+        BT("Make a plan  -  problem ${question.id} (${q + 1} of ${TECHNIQUE_QUESTIONS.size})", 22, BROWN, true)
+        BT(question.ownWords, 29, INK, true)
+        BT(note, 24, if (answered) OKG else BROWN)
         if (answered && q < TECHNIQUE_QUESTIONS.size - 1) BBtn("Next problem") { q += 1; answered = false; note = "Which technique would you try?" }
         if (answered && q == TECHNIQUE_QUESTIONS.size - 1) BT("We chose the technique, and now it's time to apply!", 26, OKG, true)
     }
@@ -385,8 +378,6 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val station = remember { bBox(0.12f, 0.08f, 0.08f, pbr(0.86f, 0.74f, 0.52f, 0.7f), 0.01f).apply { bPut(Vector3(cx + 0.66f, TABLE_Y + 0.04f, cz + r - 0.1f)) } }
     val stationTag = remember { at(cx + 0.66f, TABLE_Y + 0.16f, cz + r - 0.08f, pitch = -20f) }
     val lever = remember { bBox(0.012f, 0.08f, 0.012f, pbr(0.9f, 0.75f, 0.2f, 0.4f), 0.003f).apply { bPut(Vector3(cx + 0.02f, TABLE_Y + 0.04f, cz + r + 0.06f)) } }
-    val pyramid = videoScreen("pyramids", 0.40f, 0.225f, Vector3(0.36f, TABLE_Y + 0.22f, TABLE_Z - 0.22f), yaw = -12f)
-    val pyramidTag = remember { at(0.36f, TABLE_Y + 0.07f, TABLE_Z - 0.20f, pitch = -15f) }
     val backdrop = videoScreen("railroad", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
 
     LaunchedEffect(Unit) {
@@ -418,11 +409,10 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     LaunchedEffect(switched) { lever.bRot(0f, 0f, if (switched) -35f else 20f) }
 
     stationTag.Tag("Result", 160, 60, Color(0xE02F8F4E), size = 26)
-    pyramidTag.Tag("Movie 1.1 Great Pyramid of Giza", 360, 50, Color(0xC01B2A44), size = 18)
 
     Station(
         5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, backdrop, S5_PAGES, "music_desert", done, onPond, onNext,
-        scene = sleepers + train + listOf(station, stationTag, lever, pyramid, pyramidTag),
+        scene = sleepers + train + listOf(station, stationTag, lever),
     ) {
         BT("A train in a loop", 30, INK, true)
         BT(note, 25)
@@ -449,7 +439,6 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     val sueT = remember { stack(silver, 0.026f) }; val sueF = remember { stack(copper, 0.02f) }
     val wilT = remember { stack(silver, 0.026f) }; val wilF = remember { stack(copper, 0.02f) }
     val nameE = remember { listOf(at(-0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f), at(0.26f, TABLE_Y + 0.13f, TABLE_Z + 0.16f, pitch = -35f)) }
-    val rockets = remember { listOf("rocket1.jpg", "rocket2.jpg", "rocket3.jpg", "rocket4.jpg").mapIndexed { i, f -> framedPicture(f, 0.15f, 0.18f, Vector3(-0.42f + i * 0.28f, TABLE_Y + 0.22f, TABLE_Z - 0.27f), border = 0.015f) } }
     val backdrop = videoScreen("detective", 1.5f, 0.84f, Vector3(0f, BACK_Y, BACK_Z))
 
     fun place(list: List<Entity>, n: Double, x: Float) = list.forEachIndexed { i, e -> e.bPut(if (i < n.toInt().coerceAtLeast(0)) Vector3(x, TABLE_Y + 0.004f + i * 0.0125f, TABLE_Z + 0.08f) else HIDDEN) }
@@ -470,7 +459,7 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
 
     Station(
         6, CH1_SECTIONS[5].title, CH1_SECTIONS[5].banner, backdrop, S6_PAGES, "music_sneaky", done, onPond, onNext,
-        scene = sueT + sueF + wilT + wilF + nameE + rockets,
+        scene = sueT + sueF + wilT + wilF + nameE,
     ) {
         BT("Look back: Problem 1.5", 30, INK, true)
         BT("A student answered: \"Sue has $t ten-cent coins.\" Check the answer against every condition.", 24)
