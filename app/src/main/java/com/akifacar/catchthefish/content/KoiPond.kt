@@ -61,7 +61,7 @@ private fun koi(context: Context, length: Float, rate: Float, path: FloatArray):
 }
 
 internal fun koiSchool(context: Context): List<Koi> = listOf(
-    koi(context, 0.55f, 1.0f, floatArrayOf(0.97f, 1.2f, 0.45f, -0.70f, 0.26f, 4.1f, 0.03f)),   // under the shelves, in front of the wall
+    koi(context, 0.55f, 1.0f, floatArrayOf(0.90f, 1.2f, 0.45f, -0.70f, 0.26f, 4.1f, 0.03f)),   // under the shelves, in front of the wall
     koi(context, 0.45f, 1.2f, floatArrayOf(2.24f, 1.3f, 0.50f, -0.75f, -0.24f, 0f, 0.04f)),   // just above the title
     koi(context, 0.65f, 0.8f, floatArrayOf(2.50f, 1.9f, 1.50f, -0.50f, 0.22f, 2.0f, 0.10f)),  // high and wide
     koi(context, 0.60f, 0.9f, floatArrayOf(1.45f, 2.2f, 1.90f, -0.40f, -0.20f, 1.0f, 0.12f)), // wide loop behind the wall and the player
