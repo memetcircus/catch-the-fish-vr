@@ -142,11 +142,10 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     val pads = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.01f, 0.085f), padM).apply { bPut(Vector3(padX[i], POND_Y + 0.01f, padZ[i])) } } }
     val padDone = remember { padX.indices.map { i -> ModelEntity(MeshResource.createCylinder(0.012f, 0.03f), padDoneM).apply { bPut(HIDDEN) } } }
     val labels = remember { padX.indices.map { i -> at(padX[i], POND_Y + 0.24f, padZ[i], pitch = -35f) } }
-    val titleE = remember { at(0f, 1.98f, -2.06f) }
-    val quoteE = remember { at(0f, 1.00f, -2.04f) }
+    val titleE = remember { at(-0.29f, 1.52f, -2.085f) }
     val cover = remember { framedPicture("curiosity.jpg", 1.1f, 0.80f, Vector3(0f, 1.52f, -2.1f)) }
-    val backE = remember { at(-0.85f, 1.70f, -1.45f, yaw = 25f) }
-    val musicE = remember { at(0.85f, 1.70f, -1.45f, yaw = -25f) }
+    val backE = remember { at(-0.78f, 1.98f, -2.04f) }
+    val musicE = remember { at(0.78f, 1.98f, -2.04f) }
     val school = remember { koiSchool(ctx) }
     KoiSwim(school)
     LaunchedEffect(Unit) { BookMusic.play(ctx, "music_curiosity") }
@@ -157,11 +156,14 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
         while (true) { pads.forEachIndexed { i, e -> e.bPut(Vector3(padX[i], POND_Y + 0.01f + 0.006f * sin(t * 1.3f + i), padZ[i])) }; t += 0.05f; delay(50) }
     }
 
-    titleE.Plaque("1", "Chapter 1  -  How to Solve a Problem?")
-    quoteE.Panel(1000, 190) {
-        Column(Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(Color(0xD9F6F1E6)).padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(CH1_QUOTE, fontSize = 26.sp, color = INK, textAlign = TextAlign.Center, lineHeight = 33.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-            Text("Polya [Pol04;p.5]", fontSize = 20.sp, color = BROWN)
+    // Like the book's chapter opener: the title and Polya's words sit on the empty dark left half of the picture.
+    titleE.Panel(470, 700) {
+        Column(Modifier.fillMaxSize().padding(start = 10.dp, end = 6.dp), verticalArrangement = Arrangement.Center) {
+            Text("Chapter 1", fontSize = 30.sp, color = Color(0xFFF2D9A6), fontWeight = FontWeight.Bold)
+            Text("How to Solve a Problem?", fontSize = 52.sp, color = Color.White, fontWeight = FontWeight.Bold, lineHeight = 58.sp)
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 18.dp))
+            Text(CH1_QUOTE, fontSize = 21.sp, color = Color(0xFFE8E2D4), lineHeight = 29.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            Text("[Pol04;p.5]", fontSize = 17.sp, color = Color(0xFFB9B2A0))
         }
     }
     labels.forEachIndexed { i, e ->
@@ -185,7 +187,7 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
     }
 
     SpatialView { content, _ ->
-        listOf(light, pond, cover, titleE, quoteE, backE, musicE).forEach { root.addChild(it) }
+        listOf(light, pond, cover, titleE, backE, musicE).forEach { root.addChild(it) }
         (rim + pads + padDone + labels).forEach { root.addChild(it) }
         school.forEach { root.addChild(it.root) }
         content.addEntity(root)
