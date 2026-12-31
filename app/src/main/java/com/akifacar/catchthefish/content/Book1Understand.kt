@@ -59,7 +59,7 @@ private const val TRAY_Z = TABLE_Z + 0.17f
  */
 @Composable
 internal fun UnderstandStation(
-    number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
+    number: Int, title: String, banner: String, art: String, pages: List<BookText>, music: String,
     problems: List<Understand>, done: Boolean, onDone: () -> Unit, onPond: () -> Unit, onNext: () -> Unit, onPlay: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -153,7 +153,7 @@ internal fun UnderstandStation(
     boxTags.forEachIndexed { i, e -> e.Tag(boxLabels[i], 120, 90, Color(0xE0FFFFFF), PEN, 54) { drawFrom(i) } }
 
     Station(
-        number, title, banner, backdrop, pages, music, done, onPond, onNext,
+        number, title, banner, art, pages, music, done, onPond, onNext,
         scene = trays + trayTags + tiles + boxes + boxTags + listOf(marble, marbleW),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -166,3 +166,7 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
     +-20 deg up/down, panels about 56 dp apart, closer reads as more important, avoid content at mixed depths): the
     section picture now stands on the same plane as the two panels (z -1.22), as a small header right above them with
     the title bar over its top edge. Panels centre y 1.40. The train station keeps the whole group behind the track.
+  - Banner (Dec 31): a banner as wide as both panels replaces the plaque and the separate picture: the book's koi
+    header strip with section number, title and progress dots, and the section picture or video as a 16:9 inset at
+    its right end (videos play on a plane over the inset). Book citations and photo credits are no longer shown in
+    the pages or on the hub; they are kept in CREDITS.md.

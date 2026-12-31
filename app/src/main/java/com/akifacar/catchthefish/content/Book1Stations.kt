@@ -99,13 +99,11 @@ fun HowToSolveStage(onBack: () -> Unit, onPlay: (String) -> Unit) {
         1 -> CycleStation(1 in done, { finish(1) }, toPond, next(1))
         2 -> {
             val s = CH1_SECTIONS[1]
-            val v = videoScreen("watchmaker", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
-            UnderstandStation(2, s.title, s.banner, v, S2_PAGES, "music_jazz", UNDERSTAND, 2 in done, { finish(2) }, toPond, next(2), onPlay)
+            UnderstandStation(2, s.title, s.banner, "watchmaker", S2_PAGES, "music_jazz", UNDERSTAND, 2 in done, { finish(2) }, toPond, next(2), onPlay)
         }
         3 -> {
             val s = CH1_SECTIONS[2]
-            val pic = remember { framedPicture("piano_underwater.jpg", 0.56f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
-            UnderstandStation(3, s.title, s.banner, pic, S3_PAGES, "music_piano", EXERCISES, 3 in done, { finish(3) }, toPond, next(3), onPlay)
+            UnderstandStation(3, s.title, s.banner, "piano_underwater.jpg", S3_PAGES, "music_piano", EXERCISES, 3 in done, { finish(3) }, toPond, next(3), onPlay)
         }
         4 -> TechniqueStation(4 in done, { finish(4) }, toPond, next(4))
         5 -> TrainStation(5 in done, { finish(5) }, toPond, next(5))
@@ -172,7 +170,6 @@ private fun PondHub(done: List<Int>, onBack: () -> Unit, onOpen: (Int) -> Unit) 
             Text("How to Solve a Problem?", fontSize = 52.sp, color = Color.White, fontWeight = FontWeight.Bold, lineHeight = 58.sp)
             androidx.compose.foundation.layout.Spacer(Modifier.padding(top = 18.dp))
             Text(CH1_QUOTE, fontSize = 27.sp, color = Color(0xFFE8E2D4), lineHeight = 35.sp, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-            Text("[Pol04;p.5]", fontSize = 21.sp, color = Color(0xFFB9B2A0))
         }
     }
     labels.forEachIndexed { i, e ->
@@ -278,7 +275,6 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val blockTags = remember { slotX.map { x -> at(x, TABLE_Y + 0.09f, TABLE_Z + 0.22f, pitch = -35f) } }
     // The notebook is drawn inside the question panel; this point (on that panel) is where the confetti bursts.
     val notebookE = remember { at(PANEL_HALF_GAP, TABLE_Y + 0.25f, TABLE_Z - 0.12f) }
-    val backdrop = remember { framedPicture("maze_garden.jpg", 1.9f * BACK_K, 0.71f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun tapBlock(slot: Int) {
         if (phase != 0) return
@@ -312,7 +308,7 @@ private fun CycleStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     blockTags.forEachIndexed { slot, e -> e.Tag(STEPS[order[slot]], 250, 96, Color(0xE01B2A44), size = 22) { tapBlock(slot) } }
 
     Station(
-        1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, backdrop, S1_PAGES, "music_typewriter", done, onPond, onNext,
+        1, CH1_SECTIONS[0].title, CH1_SECTIONS[0].banner, "maze_garden.jpg", S1_PAGES, "music_typewriter", done, onPond, onNext,
         scene = blocks + blockTags + listOf(notebookE),
     ) {
         BT(if (phase < 2) "Interactive 1.1" else "Interactive 1.2", 24, BROWN, true)
@@ -350,7 +346,6 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     val brass = remember { pbr(0.83f, 0.66f, 0.32f, 0.3f, 1f) }
     val tokens = remember { xs.map { x -> ModelEntity(MeshResource.createCylinder(0.03f, 0.07f), brass).apply { bPut(Vector3(x, TABLE_Y + 0.015f, TABLE_Z + 0.17f)) } } }
     val tokenTags = remember { xs.map { x -> at(x, TABLE_Y + 0.10f, TABLE_Z + 0.19f, pitch = -35f) } }
-    val backdrop = remember { framedPicture("picnic.jpg", 1.54f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z)) }
 
     fun pick(i: Int) {
         if (answered) return
@@ -367,7 +362,7 @@ private fun TechniqueStation(done: Boolean, onDone: () -> Unit, onPond: () -> Un
     tokenTags.forEachIndexed { i, e -> e.Tag(question.options[i], 250, 84, if (answered && question.options[i] in question.good) Color(0xE02F8F4E) else Color(0xE01B2A44), size = 22) { pick(i) } }
 
     Station(
-        4, CH1_SECTIONS[3].title, CH1_SECTIONS[3].banner, backdrop, S4_PAGES, "music_forest", done, onPond, onNext,
+        4, CH1_SECTIONS[3].title, CH1_SECTIONS[3].banner, "picnic.jpg", S4_PAGES, "music_forest", done, onPond, onNext,
         scene = tokens + tokenTags,
     ) {
         BT("Make a plan  -  problem ${question.id} (${q + 1} of ${TECHNIQUE_QUESTIONS.size})", 22, BROWN, true)
@@ -400,7 +395,6 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val station = remember { bBox(0.12f, 0.08f, 0.08f, pbr(0.86f, 0.74f, 0.52f, 0.7f), 0.01f).apply { bPut(Vector3(cx + 0.66f, TABLE_Y + 0.04f, cz + r - 0.1f)) } }
     val stationTag = remember { at(cx + 0.66f, TABLE_Y + 0.16f, cz + r - 0.08f, pitch = -20f) }
     val lever = remember { bBox(0.012f, 0.08f, 0.012f, pbr(0.9f, 0.75f, 0.2f, 0.4f), 0.003f).apply { bPut(Vector3(cx + 0.02f, TABLE_Y + 0.04f, cz + r + 0.06f)) } }
-    val backdrop = videoScreen("railroad", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, TABLE_Z - 0.30f))
 
     LaunchedEffect(Unit) {
         // the train runs clockwise (angle falls); at the front of the loop (90 degrees) it can leave along the straight line
@@ -433,7 +427,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     stationTag.Tag("Result", 160, 60, Color(0xE02F8F4E), size = 26)
 
     Station(
-        5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, backdrop, S5_PAGES, "music_desert", done, onPond, onNext,
+        5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, "railroad", S5_PAGES, "music_desert", done, onPond, onNext,
         scene = sleepers + train + listOf(station, stationTag, lever), panelsZ = TABLE_Z - 0.30f, // behind the track
     ) {
         BT("A train in a loop", 30, INK, true)
@@ -461,7 +455,6 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     val sueT = remember { stack(silver, 0.026f) }; val sueF = remember { stack(copper, 0.02f) }
     val wilT = remember { stack(silver, 0.026f) }; val wilF = remember { stack(copper, 0.02f) }
     val nameE = remember { listOf(at(-0.30f, TABLE_Y + 0.04f, TABLE_Z + 0.22f, pitch = -60f), at(0.30f, TABLE_Y + 0.04f, TABLE_Z + 0.22f, pitch = -60f)) }
-    val backdrop = videoScreen("detective", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
 
     fun place(list: List<Entity>, n: Double, x: Float) = list.forEachIndexed { i, e -> e.bPut(if (i < n.toInt().coerceAtLeast(0)) Vector3(x, TABLE_Y + 0.004f + i * 0.0125f, TABLE_Z + 0.08f) else HIDDEN) }
     LaunchedEffect(t) {
@@ -480,7 +473,7 @@ private fun LookBackStation(done: Boolean, onDone: () -> Unit, onPond: () -> Uni
     nameE[1].Tag("William: ${fmt(c.willTens)} x 10c + ${c.willFives} x 5c", 360, 60, if (checked && !okWill) Color(0xE0B3402A) else Color(0xE01B2A44), size = 20)
 
     Station(
-        6, CH1_SECTIONS[5].title, CH1_SECTIONS[5].banner, backdrop, S6_PAGES, "music_sneaky", done, onPond, onNext,
+        6, CH1_SECTIONS[5].title, CH1_SECTIONS[5].banner, "detective", S6_PAGES, "music_sneaky", done, onPond, onNext,
         scene = sueT + sueF + wilT + wilF + nameE,
     ) {
         BT("Look back: Problem 1.5", 30, INK, true)

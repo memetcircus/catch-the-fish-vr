@@ -191,17 +191,23 @@ internal fun stationLight() = Entity().apply {
  * One "window" in front of the player, following the PICO OS 6 design guidelines: every panel stands on the same
  * depth plane (different depths make the eyes refocus and push content into the background), the core content stays
  * inside about +-33 degrees across and +-20 degrees up and down, and panels sit about 56 dp (4 cm) apart.
- * The section's picture or video is a small header right above the two panels with the title bar over its top edge;
- * the book page (left) and the question (right) are the two big equal panels, 620 x 700 dp scaled by [PANEL_K].
+ * A banner as wide as both panels runs right above them: the book's own section header (the koi strip) with the
+ * section title on it and the section's picture or video as an inset at its right end. Below it, the book page
+ * (left) and the question (right) are the two big equal panels, 620 x 700 dp scaled by [PANEL_K].
  */
 internal const val PANEL_Z = -1.22f   // TABLE_Z - 0.17: on the back of the table, right behind the pieces
 internal const val PANEL_K = 1.4f
 internal const val PANEL_HALF_GAP = 0.375f
 internal const val PANEL_Y = 1.40f    // centre below eye height; the bottom edge clears the table pieces
-internal const val PANEL_TOP = 1.77f  // PANEL_Y + half the scaled height
-internal const val BACK_K = 0.30f
-internal const val BACK_Z = PANEL_Z
-internal const val BACK_Y = 1.94f     // PANEL_TOP + 4 cm + half the tallest picture (0.84 m x BACK_K)
+internal const val DP_M = 0.0008f     // metres per dp of an unscaled panel (measured on the emulator)
+internal const val PANEL_TOP = 1.79f  // PANEL_Y + 350 dp x DP_M x PANEL_K
+/** The banner spans both panels: 2 x [PANEL_HALF_GAP] plus one panel width, in dp at [PANEL_K]. */
+internal const val BANNER_W = 1290
+internal const val BANNER_H = 230
+internal const val BANNER_Y = 1.96f   // PANEL_TOP + 4 cm + half the banner height
+private const val INSET_W = 338       // 16:9 inset for the section picture or video, at the banner's right end
+private const val INSET_H = 190
+private const val INSET_PAD = 20
 
 /**
  * Legibility rule for every chapter 1 screen: text must be at least about 1 degree tall where the player stands,
@@ -259,12 +265,11 @@ internal fun BookPage(section: String, pages: List<BookText>, page: Int, onPage:
             }
             BBtn(">", enabled = page < pages.size - 1, size = 30) { onPage(page + 1) }
         }
-        p.source?.let { BT(it, 19, Color(0xFF8A8172)) }
     }
 }
 
-/** A page of the book: a heading, 1-4 short paragraphs in the book's words, optional picture and reference. */
-internal data class BookText(val head: String, val lines: List<String>, val picture: String? = null, val source: String? = null)
+/** A page of the book: a heading, 1-4 short paragraphs in the book's words and an optional picture (no citations). */
+internal data class BookText(val head: String, val lines: List<String>, val picture: String? = null)
 
 /**
  * The frame every chapter 1 section shares: banner, title, picture or video behind, book page on the left,
@@ -272,7 +277,7 @@ internal data class BookText(val head: String, val lines: List<String>, val pict
  */
 @Composable
 internal fun Station(
-    number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
+    number: Int, title: String, banner: String, art: String, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
     /** Both panels stand on the back of the table, right behind the pieces; [sideX] is each panel's distance from the middle. */
     panelsZ: Float = PANEL_Z, sideX: Float = PANEL_HALF_GAP,
@@ -282,16 +287,17 @@ internal fun Station(
     val root = remember { Entity() }
     val light = remember { stationLight() }
     val tableE = remember { table() }
-    // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
-    // the player at eye height.
-    val titleE = remember { at(0f, BACK_Y + 0.14f, panelsZ + 0.02f).apply { bScale(NAV_K) } }
+    val bannerE = remember { at(0f, BANNER_Y, panelsZ).apply { bScale(PANEL_K) } }
+    // A video (an [art] name without a file extension) plays on a plane over the banner's inset box.
+    val insetX = (BANNER_W / 2f - INSET_PAD - INSET_W / 2f) * DP_M * PANEL_K
+    val video = if ('.' !in art) videoScreen(art, INSET_W * DP_M * PANEL_K, INSET_H * DP_M * PANEL_K, Vector3(insetX, BANNER_Y, panelsZ + 0.008f), framed = false) else null
     val pageE = remember { at(-sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val ctrlE = remember { at(sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f).apply { bScale(NAV_K) } }
     var page by remember { mutableStateOf(0) }
     LaunchedEffect(music) { BookMusic.play(ctx, music) }
 
-    titleE.Plaque("$number", title, number)
+    bannerE.Banner(number, title, banner, art.takeIf { '.' in it })
     pageE.Panel(620, 700) { BookPage("Section $number  -  from the book", pages, page) { page = it } }
     ctrlE.Panel(620, 700) { Paper(controls) }
     navE.Panel(760, 96) {
@@ -306,7 +312,7 @@ internal fun Station(
     com.pico.spatial.ui.foundation.content.SpatialView { content, _ ->
         root.addChild(light)
         tableE.forEach { root.addChild(it) }
-        listOf(titleE, backdrop, pageE, ctrlE, navE).forEach { root.addChild(it) }
+        (listOfNotNull(bannerE, video, pageE, ctrlE, navE)).forEach { root.addChild(it) }
         scene.forEach { root.addChild(it) }
         content.addEntity(root)
         Log.i(TAG, "station $number ready")
@@ -323,22 +329,31 @@ internal fun Entity.Tag(text: String, w: Int, h: Int, bg: Color, fg: Color = Col
 }
 
 /**
- * A small wooden name plaque (like a museum label) that sits on a picture frame: a round [badge], the [title], and
- * six progress dots when [section] is 1-6 (0 = none).
+ * The section banner: the book's header strip ([strip]) across the full width, the section number and title on its
+ * left, six progress dots, and the section's picture ([picture], or a video drawn over the empty inset) on the right.
  */
 @Composable
-internal fun Entity.Plaque(badge: String, title: String, section: Int = 0) = Panel(760, 90) {
-    Row(
-        Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(0xF2654A26)).padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(68.dp).clip(CircleShape).background(Color(0xFFF2A93B)), contentAlignment = Alignment.Center) {
-            Text(badge, fontSize = 34.sp, color = INK, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(title, fontSize = 28.sp, color = Color(0xFFFFF6E4), fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
-        if (section > 0) Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            (1..6).forEach { i -> Box(Modifier.size(16.dp).clip(CircleShape).background(when { i == section -> Color(0xFFF2A93B); i < section -> Color(0xFFD9CBB0); else -> Color(0x55FFFFFF) })) }
+internal fun Entity.Banner(section: Int, title: String, strip: String, picture: String?) = Panel(BANNER_W, BANNER_H) {
+    val ctx = LocalContext.current
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp)).background(Color(0xFF1B2A30))) {
+        bookBitmap(ctx, strip)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color(0xE0101A1E), Color(0x99101A1E), Color(0x00101A1E)))))
+        Row(Modifier.fillMaxSize().padding(INSET_PAD.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(96.dp).clip(CircleShape).background(Color(0xFFF2A93B)), contentAlignment = Alignment.Center) {
+                Text("$section", fontSize = 52.sp, color = INK, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(24.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Section $section of 6", fontSize = 26.sp, color = Color(0xFFF2D9A6), fontWeight = FontWeight.Bold)
+                Text(title, fontSize = 46.sp, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (1..6).forEach { i -> Box(Modifier.size(18.dp).clip(CircleShape).background(when { i == section -> Color(0xFFF2A93B); i < section -> Color(0xFFD9CBB0); else -> Color(0x66FFFFFF) })) }
+                }
+            }
+            Box(Modifier.size(INSET_W.dp, INSET_H.dp).clip(RoundedCornerShape(18.dp)).background(Color(0xFF101A1E))) {
+                picture?.let { p -> bookBitmap(ctx, p)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } }
+            }
         }
     }
 }

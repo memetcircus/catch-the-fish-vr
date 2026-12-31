@@ -31,7 +31,7 @@ internal val S1_PAGES = listOf(
     BookText("Polya's four steps", listOf(
         "George Polya collected the intellectual processes behind problem-solving techniques in a heuristic model and published it in \"How to Solve It\" in 1945.",
         "He defines solving a problem as four successive steps: understand the problem, make a plan, apply it, and look back.",
-    ), "polya.jpg", "Photo 1.1 George Polya (Alchetron)"),
+    ), "polya.jpg"),
     BookText("Every step matters", listOf(
         "Passing directly to the solution without comprehending the question, or without studying the solution again, diverts us from the problem.",
         "If the result is correct, the process is complete. If it is incorrect, we go back to the beginning, reread the question and start again.",
@@ -52,7 +52,7 @@ internal val S2_PAGES = listOf(
         "Did you understand every sentence? Is there any extra or unnecessary information?",
         "Can you express the question in your own words? Do you know the data, the unknown and the conditions?",
         "Can you draw a figure or state the problem with a notation?",
-    ), source = "[Mus14;p.5], [Pol04;p.33-34]"),
+    )),
     BookText("Read slowly", listOf(
         "As we read, we pay attention to commas, periods and semicolons.",
         "We stop at each punctuation mark and move on to the next sentence only if we understood the part up to that mark.",
@@ -79,7 +79,7 @@ internal val S4_PAGES = listOf(
     BookText("Have I seen it before?", listOf(
         "First we ask: \"Have I solved a similar problem before?\" We can notice a similar problem by looking at the unknown.",
         "If we recall another problem that demands the same, we can apply its solution.",
-    ), source = "[Pol04;p.35]"),
+    )),
     BookText("Choose the technique", listOf(
         "After we understand the problem, the most essential thing is to select one or more problem-solving techniques and make a plan.",
         "Techniques can be applied singly or in combination. A practical habit: note in a corner of the question which technique you use.",
@@ -87,7 +87,7 @@ internal val S4_PAGES = listOf(
     BookText("Now apply!", listOf(
         "Is this a \"guess and test\" question? Or does it need you to \"identify sub-goals\"?",
         "We chose the technique, and now it's time to apply!",
-    ), "paper_planes.jpg", "[Pol04;p.8]"),
+    ), "paper_planes.jpg"),
 )
 
 internal val S5_PAGES = listOf(
@@ -102,16 +102,16 @@ internal val S5_PAGES = listOf(
     BookText("Give it time", listOf(
         "Another strategy is to give ourselves some time. Leaving the problem for a while does not mean abandoning it.",
         "Our minds keep working in the background, and we find another way or the missing piece of the puzzle.",
-    ), source = "[Pol04;p.12-13]"),
+    )),
     BookText("Three principles", listOf(
         "Apply the technique until you reach the unknown.",
         "Give yourself some time. If you can't finalise, you can delay solving for a while.",
         "Be bold and start over. Often, a fresh start and a different technique will result in success.",
-    ), source = "[Mus14;p.6]"),
+    )),
     BookText("Movie 1.1 Great Pyramid of Giza", listOf(
         "About 2.3 million blocks of 6 million tonnes were quarried to build it in around 27 years.",
         "Kurt Mendelssohn believed that what mattered was not the pyramid but building it: it was about applying the plan.",
-    ), "pyramids.jpg", "[Kurt74; p.196-197], Wikipedia"),
+    ), "pyramids.jpg"),
 )
 
 internal val S6_PAGES = listOf(
@@ -127,11 +127,11 @@ internal val S6_PAGES = listOf(
         "Is your solution correct? Did you recheck it against the data and conditions?",
         "Did you use all the data? Is there a more straightforward solution?",
         "Can you use or generalise the solution for another problem?",
-    ), source = "[Mus14;p.6]"),
+    )),
     BookText("Gallery 1.1 The most expensive hyphen in history", listOf(
         "In 1962 the Mariner 1 rocket had to be destroyed minutes after launch, partly because of a missing hyphen (a bar) in its guidance code.",
         "Look back again and again!",
-    ), "rocket_art.jpg", "Business Insider"),
+    ), "rocket_art.jpg"),
 )
 
 // ---- Understanding exercises (section 2 and 3) -----------------------------------------------------------------
