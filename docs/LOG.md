@@ -154,4 +154,4 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
   - Layout fix 2 (Dec 31): panels are about 0.71 mm per dp. The book page is 620 x 700 dp scaled 1.25 (0.55 x 0.62 m)
     at x -0.60; the question panel stands on the back of the table (z TABLE_Z - 0.17, bottom on the table top)
     right behind the choice pieces (the train station puts it further back, behind the track). The section picture
-    is only a theme: half size, high (y 2.10) and far (z -2.30), with the title plaque on top.
+    is only a theme: 0.45 of the book size, just behind and above the panels (y 1.99, z -1.40), plaque on top.

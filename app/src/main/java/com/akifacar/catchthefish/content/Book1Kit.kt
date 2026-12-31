@@ -188,12 +188,12 @@ internal fun stationLight() = Entity().apply {
 }
 
 /**
- * The section's picture or video is only the theme: small, high and far behind the panels ([BACK_K] scales the
- * book sizes the stations pass in), so the book page and the question stay the biggest things in view.
+ * The section's picture or video is only the theme: small, standing just behind the panels and above them ([BACK_K]
+ * scales the book sizes the stations pass in), so the book page and the question stay the biggest things in view.
  */
-internal const val BACK_Z = -2.30f
-internal const val BACK_Y = 2.10f
-internal const val BACK_K = 0.5f
+internal const val BACK_Z = -1.40f
+internal const val BACK_Y = 1.99f
+internal const val BACK_K = 0.45f
 
 /**
  * The book page (the main information) stands left of the question panel, flat toward the player. Panels are
@@ -280,7 +280,7 @@ internal fun Station(
     val tableE = remember { table() }
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
-    val titleE = remember { at(0f, BACK_Y + 0.27f, BACK_Z + 0.04f) }
+    val titleE = remember { at(0f, BACK_Y + 0.24f, BACK_Z + 0.03f) }
     val pageE = remember { at(PAGE_X, PAGE_Y, PANEL_Z).apply { bScale(PAGE_K) } }
     val ctrlE = remember { at(0f, controlsBottom + controlsHeight / 2000f, controlsZ) }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f) }
