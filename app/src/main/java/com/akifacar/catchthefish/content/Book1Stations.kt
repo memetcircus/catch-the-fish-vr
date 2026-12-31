@@ -400,7 +400,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
     val station = remember { bBox(0.12f, 0.08f, 0.08f, pbr(0.86f, 0.74f, 0.52f, 0.7f), 0.01f).apply { bPut(Vector3(cx + 0.66f, TABLE_Y + 0.04f, cz + r - 0.1f)) } }
     val stationTag = remember { at(cx + 0.66f, TABLE_Y + 0.16f, cz + r - 0.08f, pitch = -20f) }
     val lever = remember { bBox(0.012f, 0.08f, 0.012f, pbr(0.9f, 0.75f, 0.2f, 0.4f), 0.003f).apply { bPut(Vector3(cx + 0.02f, TABLE_Y + 0.04f, cz + r + 0.06f)) } }
-    val backdrop = videoScreen("railroad", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, BACK_Z))
+    val backdrop = videoScreen("railroad", 1.5f * BACK_K, 0.84f * BACK_K, Vector3(0f, BACK_Y, TABLE_Z - 0.30f))
 
     LaunchedEffect(Unit) {
         // the train runs clockwise (angle falls); at the front of the loop (90 degrees) it can leave along the straight line
@@ -434,7 +434,7 @@ private fun TrainStation(done: Boolean, onDone: () -> Unit, onPond: () -> Unit, 
 
     Station(
         5, CH1_SECTIONS[4].title, CH1_SECTIONS[4].banner, backdrop, S5_PAGES, "music_desert", done, onPond, onNext,
-        scene = sleepers + train + listOf(station, stationTag, lever), panelsZ = TABLE_Z - 0.30f,
+        scene = sleepers + train + listOf(station, stationTag, lever), panelsZ = TABLE_Z - 0.30f, // behind the track
     ) {
         BT("A train in a loop", 30, INK, true)
         BT(note, 25)

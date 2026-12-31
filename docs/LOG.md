@@ -162,3 +162,7 @@ Next: first game mechanic (grab, rotate, snap) driven by level data, then the to
     documented in Book1Kit). Station panels scale 1.4 (centre y 1.48, just below eye height, clear of the table
     pieces), body text 25 sp, plaque and nav bars scaled 1.25. Hub: picture as wide as the pond (1.65 x 1.2 m) with
     the title text scaled 1.5; Back and Music moved from loose tags above the picture into one bar on the near rim.
+  - Same-depth window (Dec 31), from the PICO OS 6 design guidelines (core content within about +-33 deg across and
+    +-20 deg up/down, panels about 56 dp apart, closer reads as more important, avoid content at mixed depths): the
+    section picture now stands on the same plane as the two panels (z -1.22), as a small header right above them with
+    the title bar over its top edge. Panels centre y 1.40. The train station keeps the whole group behind the track.

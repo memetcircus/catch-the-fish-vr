@@ -188,21 +188,20 @@ internal fun stationLight() = Entity().apply {
 }
 
 /**
- * The section's picture or video is only the theme: small, standing just behind the panels and above them ([BACK_K]
- * scales the book sizes the stations pass in), so the book page and the question stay the biggest things in view.
+ * One "window" in front of the player, following the PICO OS 6 design guidelines: every panel stands on the same
+ * depth plane (different depths make the eyes refocus and push content into the background), the core content stays
+ * inside about +-33 degrees across and +-20 degrees up and down, and panels sit about 56 dp (4 cm) apart.
+ * The section's picture or video is a small header right above the two panels with the title bar over its top edge;
+ * the book page (left) and the question (right) are the two big equal panels, 620 x 700 dp scaled by [PANEL_K].
  */
-internal const val BACK_Z = -1.40f
-internal const val BACK_Y = 2.06f
-internal const val BACK_K = 0.38f
-
-/**
- * Two equal panels stand side by side on the back of the table, mirrored about the middle: the book page on the
- * left, the question on the right. Panels are about 0.71 mm per dp and clip above about 720 dp, so both are drawn at
- * 620 x 700 dp and scaled by [PANEL_K] (0.55 x 0.62 m each), with their bottom edge just above the table pieces.
- */
+internal const val PANEL_Z = -1.22f   // TABLE_Z - 0.17: on the back of the table, right behind the pieces
 internal const val PANEL_K = 1.4f
 internal const val PANEL_HALF_GAP = 0.375f
-internal const val PANEL_Y = 1.48f   // centre just below eye height; the bottom edge clears the table pieces
+internal const val PANEL_Y = 1.40f    // centre below eye height; the bottom edge clears the table pieces
+internal const val PANEL_TOP = 1.77f  // PANEL_Y + half the scaled height
+internal const val BACK_K = 0.30f
+internal const val BACK_Z = PANEL_Z
+internal const val BACK_Y = 1.94f     // PANEL_TOP + 4 cm + half the tallest picture (0.84 m x BACK_K)
 
 /**
  * Legibility rule for every chapter 1 screen: text must be at least about 1 degree tall where the player stands,
@@ -276,7 +275,7 @@ internal fun Station(
     number: Int, title: String, banner: String, backdrop: Entity, pages: List<BookText>, music: String,
     done: Boolean, onPond: () -> Unit, onNext: (() -> Unit)?, scene: List<Entity>,
     /** Both panels stand on the back of the table, right behind the pieces; [sideX] is each panel's distance from the middle. */
-    panelsZ: Float = TABLE_Z - 0.17f, sideX: Float = PANEL_HALF_GAP,
+    panelsZ: Float = PANEL_Z, sideX: Float = PANEL_HALF_GAP,
     controls: @Composable ColumnScope.() -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -285,7 +284,7 @@ internal fun Station(
     val tableE = remember { table() }
     // A small wooden plaque on top of the picture frame names the section; the side panels stand on an arc around
     // the player at eye height.
-    val titleE = remember { at(0f, BACK_Y + 0.23f, BACK_Z + 0.03f).apply { bScale(NAV_K) } }
+    val titleE = remember { at(0f, BACK_Y + 0.14f, panelsZ + 0.02f).apply { bScale(NAV_K) } }
     val pageE = remember { at(-sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val ctrlE = remember { at(sideX, PANEL_Y, panelsZ).apply { bScale(PANEL_K) } }
     val navE = remember { at(0f, TABLE_Y + 0.02f, TABLE_Z + 0.37f, pitch = -62f).apply { bScale(NAV_K) } }
